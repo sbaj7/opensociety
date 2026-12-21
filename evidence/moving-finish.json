@@ -1,0 +1,229 @@
+{
+  "origin": "https://opensociety.opencivilization.workers.dev",
+  "log": [
+    {
+      "event": "Both connected",
+      "time": "2026-12-21T23:35:22.055Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 0
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 0
+        }
+      ]
+    },
+    {
+      "event": "Course visible",
+      "time": "2026-12-21T23:35:22.258Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 0,
+          "rev": 6,
+          "joined": false,
+          "hud": "Moving Finish | Join the race, then press E at spawn",
+          "gate": [
+            -26.949744985022754,
+            5.9,
+            48.58541471494052
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 0,
+          "rev": 6,
+          "joined": false,
+          "hud": "Moving Finish | Join the race, then press E at spawn",
+          "gate": [
+            -26.949744985022754,
+            5.9,
+            48.58541471494052
+          ]
+        }
+      ]
+    },
+    {
+      "event": "Joined",
+      "time": "2026-12-21T23:35:22.362Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 0,
+          "rev": 6,
+          "joined": true,
+          "hud": "Moving Finish | Stop here + press E to race | 0 pts",
+          "gate": [
+            -27.18078628024522,
+            5.9,
+            49.02877221719099
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 0,
+          "rev": 6,
+          "joined": true,
+          "hud": "Moving Finish | Stop here + press E to race | 0 pts",
+          "gate": [
+            -27.18078628024522,
+            5.9,
+            49.02877221719099
+          ]
+        }
+      ]
+    },
+    {
+      "event": "Timers running",
+      "time": "2026-12-21T23:35:22.469Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 0,
+          "rev": 6,
+          "joined": true,
+          "hud": "57 m | 0.0 s | W drive | G boost",
+          "gate": [
+            -27.39289207753007,
+            5.9,
+            49.473647028394645
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 0,
+          "rev": 6,
+          "joined": true,
+          "hud": "57 m | 0.0 s | W drive | G boost",
+          "gate": [
+            -27.39289207753007,
+            5.9,
+            49.473647028394645
+          ]
+        }
+      ]
+    },
+    {
+      "event": "Driving",
+      "time": "2026-12-21T23:35:23.541Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 8.137235180763321,
+          "rev": 6,
+          "joined": true,
+          "hud": "57 m | 1.0 s | W drive | G boost",
+          "gate": [
+            -28.221258875508106,
+            5.9,
+            53.338438873411235
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 8.137235180763321,
+          "rev": 6,
+          "joined": true,
+          "hud": "57 m | 1.0 s | W drive | G boost",
+          "gate": [
+            -28.221258875508106,
+            5.9,
+            53.338438873411235
+          ]
+        }
+      ]
+    },
+    {
+      "event": "Finish moved during play",
+      "time": "2026-12-21T23:35:23.753Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 9.615335304006237,
+          "rev": 7,
+          "joined": true,
+          "hud": "GATE MOVED | 95 m | 1.2 s | W drive | G boost",
+          "gate": [
+            -45.89160177014845,
+            5.9,
+            89.65666693824568
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 9.615335304006237,
+          "rev": 7,
+          "joined": true,
+          "hud": "GATE MOVED | 95 m | 1.2 s | W drive | G boost",
+          "gate": [
+            -45.89160177014845,
+            5.9,
+            89.65666693824568
+          ]
+        }
+      ]
+    },
+    {
+      "event": "Boost changed one driver",
+      "time": "2026-12-21T23:35:23.880Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 23.68847068177807,
+          "rev": 7,
+          "joined": true,
+          "hud": "GATE MOVED | 94 m | 1.4 s | W drive | Boost used",
+          "gate": [
+            -45.64612593581666,
+            5.9,
+            90.03162678704493
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 10.688470681778073,
+          "rev": 7,
+          "joined": true,
+          "hud": "GATE MOVED | 94 m | 1.4 s | W drive | G boost",
+          "gate": [
+            -45.64612593581666,
+            5.9,
+            90.03162678704493
+          ]
+        }
+      ]
+    },
+    {
+      "event": "Both finished",
+      "time": "2026-12-21T23:35:27.929Z",
+      "drivers": [
+        {
+          "session": "c611c84a",
+          "speed": 30.55645433782981,
+          "rev": 7,
+          "joined": true,
+          "hud": "FINISH 4.43 s | 226 pts | Best 4.43 s | E to reset",
+          "gate": [
+            -39.433240906494085,
+            5.9,
+            79.80681486599775
+          ]
+        },
+        {
+          "session": "32a55ac3",
+          "speed": 27.58577566952649,
+          "rev": 7,
+          "joined": true,
+          "hud": "FINISH 5.30 s | 189 pts | Best 4.43 s | E to reset",
+          "gate": [
+            -39.433240906494085,
+            5.9,
+            79.80681486599775
+          ]
+        }
+      ]
+    }
+  ]
+}

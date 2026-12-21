@@ -1,0 +1,170 @@
+{
+  "origin": "https://opensociety.opencivilization.workers.dev",
+  "id": "relay-proof",
+  "started": "2026-12-21T23:35:16.644Z",
+  "events": [
+    {
+      "event": "connected before publication",
+      "time": "2026-12-21T23:35:17.071Z",
+      "views": [
+        {
+          "session": "55c7acf7",
+          "speeds": [
+            0,
+            0
+          ]
+        },
+        {
+          "session": "02a844cc",
+          "speeds": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "event": "published",
+      "time": "2026-12-21T23:35:17.183Z",
+      "views": [
+        {
+          "session": "55c7acf7",
+          "rev": 3,
+          "joined": false,
+          "hud": "Relay +1 | 0",
+          "shape": "box",
+          "speeds": [
+            0,
+            0
+          ]
+        },
+        {
+          "session": "02a844cc",
+          "rev": 3,
+          "joined": false,
+          "hud": "Relay +1 | 0",
+          "shape": "box",
+          "speeds": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "event": "both joined",
+      "time": "2026-12-21T23:35:17.279Z",
+      "views": [
+        {
+          "session": "55c7acf7",
+          "rev": 3,
+          "joined": true,
+          "hud": "Relay +1 | 0",
+          "shape": "box",
+          "speeds": [
+            0,
+            0
+          ]
+        },
+        {
+          "session": "02a844cc",
+          "rev": 3,
+          "joined": true,
+          "hud": "Relay +1 | 0",
+          "shape": "box",
+          "speeds": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "event": "first input changed score and speed",
+      "time": "2026-12-21T23:35:17.440Z",
+      "views": [
+        {
+          "session": "55c7acf7",
+          "rev": 3,
+          "joined": true,
+          "hud": "Relay +1 | 1",
+          "shape": "box",
+          "speeds": [
+            4.958286,
+            0
+          ]
+        },
+        {
+          "session": "02a844cc",
+          "rev": 3,
+          "joined": true,
+          "hud": "Relay +1 | 1",
+          "shape": "box",
+          "speeds": [
+            4.958286,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "event": "hot replacement kept state and both memberships",
+      "time": "2026-12-21T23:35:17.582Z",
+      "views": [
+        {
+          "session": "55c7acf7",
+          "rev": 4,
+          "joined": true,
+          "hud": "Relay +3 | 1",
+          "shape": "sphere",
+          "speeds": [
+            4.833177456516565,
+            0
+          ]
+        },
+        {
+          "session": "02a844cc",
+          "rev": 4,
+          "joined": true,
+          "hud": "Relay +3 | 1",
+          "shape": "sphere",
+          "speeds": [
+            4.833177456516565,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "event": "second input applied new scoring and speed",
+      "time": "2026-12-21T23:35:17.677Z",
+      "views": [
+        {
+          "session": "55c7acf7",
+          "rev": 4,
+          "joined": true,
+          "hud": "Relay +3 | 4",
+          "shape": "sphere",
+          "speeds": [
+            4.749799164345478,
+            7
+          ]
+        },
+        {
+          "session": "02a844cc",
+          "rev": 4,
+          "joined": true,
+          "hud": "Relay +3 | 4",
+          "shape": "sphere",
+          "speeds": [
+            4.749799164345478,
+            7
+          ]
+        }
+      ]
+    }
+  ],
+  "ok": true,
+  "disabledRevision": 5,
+  "finished": "2026-12-21T23:35:17.803Z"
+}

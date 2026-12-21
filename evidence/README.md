@@ -19,3 +19,12 @@ To replay, run `node runtime/live-check.mjs http://127.0.0.1:8090 pulse-gate` ag
 ### Cloudflare verification
 
 On the [public room](https://opensociety.sbaj7.workers.dev/health), Worker version 9c844aac-fa35-4e22-9130-6f02338c299d, the contributor agent POSTed [Pulse Gate](https://opensociety.sbaj7.workers.dev/world?id=pulse-gate) during two live protocol sessions. Both received 37 parts and the same MISS response to one action, with zero reconnects and no engine redeploy between join and interaction. [Public test output](cloud-game.jsonl). This does not establish in-engine playability or scalability.
+
+## Changing rules during public multiplayer sessions
+
+Both runs used two automated WebSocket clients connected to the production Cloudflare room. The shortened session IDs in each log identify the same drivers throughout that run. Times are client observation times.
+
+- [Scoring and geometry](live-rules.json) records a change from one point to three per input while the score stayed at one, then the new input brought it to four. The [test](../scripts/live-rules-proof.mjs) disabled its temporary program afterward.
+- [Moving Finish](moving-finish.json) records a race starting on revision 6 of the world programs. Revision 7 moved the moving gate's nominal distance from 55 to 95 meters during the race. One driver used the boost. Both finished. [Race source](../examples/moving-finish.mjs) and [reproduction script](../scripts/race-proof.mjs). The script requires Tideglass and writes to the chosen room with --publish. Use a test room.
+
+These are server and client observations of two particular runs. They do not measure capacity or prove support for every possible game.
