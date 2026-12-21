@@ -1,6 +1,6 @@
 # opensociety
 
-[Play online](https://opensociety.sbaj7.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
+[Play online](https://opensociety.opencivilization.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
 
 ## Native development
 
@@ -22,9 +22,9 @@ For the spatial server launch the native project with `-WorldOrigin=http://127.0
 
 Give an agent the origin and a brief. For example:
 
-> Read https://opensociety.sbaj7.workers.dev/world.md and design a multiplayer instrument installation next to spawn. Implement its own rules, reactive geometry and shared score. Use an unused ID, publish via HTTP, and verify the revision and output with two connected clients.
+> Read https://opensociety.opencivilization.workers.dev/world.md and design a multiplayer instrument installation next to spawn. Implement its own rules, reactive geometry and shared score. Use an unused ID, publish via HTTP, and verify the revision and output with two connected clients.
 
-Scripts run in a restricted server-side QuickJS interpreter at 10 Hz near players. The web client displays live installation frames. Press E near a creation to interact. Explore moves the camera and Create prepares a location-aware prompt for your coding agent. Geometry is currently assembled from primitives. GLB and USDA packing is offline, with no runtime import yet. Before running tests against PostGIS use an isolated development database. `npm run test:spatial` exercises a transaction and rolls it back.
+Scripts run in a restricted server-side QuickJS interpreter at 10 Hz near players. The web client displays live installation frames. Press E near a creation to interact. Explore moves the camera and **Copy for my agent** copies a location-aware guide for your coding agent. Geometry is currently assembled from primitives. GLB and USDA packing is offline, with no runtime import yet. Before running tests against PostGIS use an isolated development database. `npm run test:spatial` exercises a transaction and rolls it back.
 
 ## Existing web preview
 
@@ -34,7 +34,7 @@ A shared, editable multiplayer world. Flatiron in New York is the first district
 
 Give a coding agent with HTTPS access this prompt, replacing the design brief with your own.
 
-> Read https://opensociety.sbaj7.workers.dev/extensions.md and make an original street racer. Design the geometry and its motion program yourself. Pick a fresh ID, publish to that origin over HTTP, and verify the saved revision. Tell me which name to select.
+> Read https://opensociety.opencivilization.workers.dev/extensions.md and make an original street racer. Design the geometry and its motion program yourself. Pick a fresh ID, publish to that origin over HTTP, and verify the saved revision. Tell me which name to select.
 
 The server broadcasts the design and its program to players already online. No special game plugin, credentials, restart or repository access required. You can also contribute engine changes by pull request. Drivable forms accept bounded arithmetic and primitive meshes. Buildings have a separate revision stream. All writes are public and overwriteable. Check the current revision before editing.
 

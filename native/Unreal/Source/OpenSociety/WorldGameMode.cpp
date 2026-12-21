@@ -68,7 +68,7 @@ void AWorldDriver::BeginPlay()
 {
     Super::BeginPlay();
     if (!IsLocalController() || GetNetMode() == NM_DedicatedServer) return;
-    Origin = TEXT("https://opensociety.sbaj7.workers.dev");
+    Origin = TEXT("https://opensociety.opencivilization.workers.dev");
     GConfig->GetString(TEXT("OpenSociety"), TEXT("Origin"), Origin, GGameIni);
     FParse::Value(FCommandLine::Get(), TEXT("WorldOrigin="), Origin);
     Origin.RemoveFromEnd(TEXT("/"));
