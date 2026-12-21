@@ -4,7 +4,7 @@
 
 ## Native development
 
-[Unreal Engine 5.5 client](native/Unreal/README.md) · [Dedicated server](dedicated/README.md) · [PostGIS](storage/README.md) · [Agent SDK](sdk/index.mjs) · [World programs](public/world.md) · [Asset packaging](assets/README.md)
+[Unreal Engine 5.5 client](native/Unreal/README.md) · [Dedicated server](dedicated/README.md) · [PostGIS](storage/README.md) · [Agent SDK](sdk/README.md) · [World programs](public/world.md) · [Asset packaging](assets/README.md)
 
 The native project is C++ source. It still needs an Unreal build and an in-engine test. The independent authoritative host runs on Node 24.2+ and serves WebSocket snapshots, optional LAN UDP control inputs and PostGIS tiles. The Unreal client currently uses the reliable WebSocket transport. The Unreal Server target alone does not provide the authoritative room.
 
