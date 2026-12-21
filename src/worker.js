@@ -1,0 +1,45 @@
+import { DurableObject } from "cloudflare:workers";
+import { Room } from "./room.js";
+import world from "../public/world.json" with { type: "json" };
+export class WorldRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.room = new Room((query, ...args) =>
+      ctx.storage.sql.exec(query, ...args).toArray(),
+    );
+  }
+  fetch(req) {
+    if (new URL(req.url).pathname !== "/play") return this.room.api(req);
+    if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket")
+      return new Response(null, { status: 426 });
+    const [client, socket] = Object.values(new WebSocketPair());
+    socket.accept();
+    socket.addEventListener("message", (e) =>
+      this.room.message(socket, e.data),
+    );
+    for (const event of ["close", "error"])
+      socket.addEventListener(event, () => this.room.leave(socket));
+    this.room.join(socket);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+}
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url);
+    if (req.headers.has("Origin") && req.headers.get("Origin") !== u.origin)
+      return new Response(null, { status: 403 });
+    if (
+      !["/api", "/api/mcp", "/play", "/health", "/extensions"].includes(
+        u.pathname,
+      )
+    )
+      return new Response(null, { status: 404 });
+    if (req.method === "POST" || u.pathname === "/play") {
+      const { success } = await env.LIMIT.limit({
+        key: req.headers.get("cf-connecting-ip") || "local",
+      });
+      if (!success) return new Response(null, { status: 429 });
+    }
+    return env.WORLDS.getByName(world.id).fetch(req);
+  },
+};

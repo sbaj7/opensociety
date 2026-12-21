@@ -1,0 +1,285 @@
+import { compile } from "./program.js";
+import { advance, spawn, lots } from "./simulation.js";
+import genesis from "./genesis.json" with { type: "json" };
+import { rpc } from "./rpc.js";
+const validColor = (x) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
+const decode = (r) => JSON.parse(r.data);
+export class Room {
+  modules = new Map();
+  clients = new Map();
+  latest = new Map();
+  constructor(sql) {
+    this.sql = sql;
+    sql(
+      "CREATE TABLE IF NOT EXISTS modules(rev INTEGER PRIMARY KEY, id TEXT NOT NULL, data TEXT NOT NULL)",
+    );
+    sql("CREATE INDEX IF NOT EXISTS modules_by_id ON modules(id,rev)");
+    for (const entry of sql(
+      "SELECT data FROM modules WHERE rev IN (SELECT MAX(rev) FROM modules GROUP BY id)",
+    ).map(decode)) {
+      this.modules.set(entry.id, { entry, run: compile(entry) });
+    }
+    this.version = sql("SELECT coalesce(max(rev),0) AS n FROM modules")[0].n;
+    sql(
+      "CREATE TABLE IF NOT EXISTS edits(rev INTEGER PRIMARY KEY, lot INTEGER NOT NULL,data TEXT NOT NULL)",
+    );
+    sql("CREATE INDEX IF NOT EXISTS by_lot ON edits(lot,rev)");
+    for (const row of genesis)
+      sql(
+        "INSERT OR IGNORE INTO edits VALUES(?,?,?)",
+        row.rev,
+        row.lot,
+        JSON.stringify(row),
+      );
+    for (const row of sql(
+      "SELECT data FROM edits WHERE rev IN (SELECT max(rev) FROM edits GROUP BY lot) ORDER BY rev",
+    ).map(decode))
+      this.latest.set(row.lot, row);
+    this.rev = sql("SELECT coalesce(max(rev),0) AS n FROM edits")[0].n;
+  }
+  history(lot, before = Number.MAX_SAFE_INTEGER) {
+    return this.sql(
+      "SELECT data FROM edits WHERE lot=? AND rev<? ORDER BY rev DESC LIMIT 50",
+      lot,
+      before,
+    ).map(decode);
+  }
+  since(after = 0) {
+    return this.sql(
+      "SELECT data FROM edits WHERE rev>? ORDER BY rev LIMIT 500",
+      after,
+    ).map(decode);
+  }
+  build({ lot, height, color, tiers = [], expectedRev } = {}) {
+    const fail = (error) => ({ error });
+    if (
+      !lots.has(lot) ||
+      !Number.isInteger(height) ||
+      height < 0 ||
+      height > 500 ||
+      !validColor(color)
+    )
+      return fail("Invalid lot, height or color");
+    if (
+      !Array.isArray(tiers) ||
+      tiers.length > 12 ||
+      tiers.some(
+        (t) =>
+          !t ||
+          !Number.isInteger(t.height) ||
+          t.height < 1 ||
+          !Number.isFinite(t.scale) ||
+          t.scale < 0.15 ||
+          t.scale > 1 ||
+          !validColor(t.color),
+      ) ||
+      (tiers.length && tiers.reduce((n, t) => n + t.height, 0) !== height)
+    )
+      return fail(
+        "Use up to 12 tiers totaling height with scale 0.15–1 and hex color",
+      );
+    const current = this.latest.get(lot)?.rev || 0;
+    if (!Number.isSafeInteger(expectedRev) || expectedRev < 0)
+      return fail("Supply expectedRev, 0 for untouched lots");
+    if (current !== expectedRev) return { error: "Revision conflict", current };
+    const row = {
+      rev: this.rev + 1,
+      lot,
+      height,
+      color,
+      tiers: tiers.map(({ height, scale, color }) => ({
+        height,
+        scale,
+        color,
+      })),
+    };
+    this.sql(
+      "INSERT INTO edits VALUES(?,?,?)",
+      row.rev,
+      lot,
+      JSON.stringify(row),
+    );
+    this.rev = row.rev;
+    this.latest.set(lot, row);
+    this.broadcast({ edit: row });
+    return row;
+  }
+  publish(data) {
+    const { id, name, parts, step, expectedRev } = data;
+    const entry = { id, name, parts, step, rev: this.version + 1 };
+    const current = this.modules.get(id)?.entry.rev ?? 0;
+    if (expectedRev !== current) return { error: "Revision conflict", current };
+    if (!current && this.modules.size >= 24)
+      return { error: "Room catalog full" };
+    let run, serialized;
+    try {
+      run = compile(entry);
+      serialized = JSON.stringify(entry);
+      if (serialized.length > 16384) throw Error();
+    } catch {
+      return { error: "Invalid extension. See /extensions.md" };
+    }
+    this.sql("INSERT INTO modules VALUES(?,?,?)", entry.rev, id, serialized);
+    this.modules.set(id, { entry, run });
+    this.version = entry.rev;
+    this.broadcast({ module: entry });
+    return entry;
+  }
+  async api(req) {
+    const { pathname, searchParams: p } = new URL(req.url);
+    const reply = (data, status = 200) =>
+      Response.json(data, { status, headers: { "cache-control": "no-store" } });
+    if (req.method === "GET" && pathname === "/extensions") {
+      if (p.has("id"))
+        return reply(
+          this.sql(
+            "SELECT data FROM modules WHERE id=? AND rev<? ORDER BY rev DESC LIMIT 20",
+            p.get("id"),
+            +p.get("before") || Number.MAX_SAFE_INTEGER,
+          ).map(decode),
+        );
+      return reply([...this.modules.values()].map((v) => v.entry));
+    }
+    if (req.method === "GET" && pathname === "/health")
+      return reply({
+        extensionRevision: this.version,
+        revision: this.rev,
+        online: this.clients.size,
+      });
+    if (req.method === "GET" && pathname === "/api") {
+      if (p.has("snapshot"))
+        return reply([...this.latest.values()].sort((a, b) => a.rev - b.rev));
+      return reply(
+        p.has("lot")
+          ? this.history(+p.get("lot"), +p.get("before") || undefined)
+          : this.since(+p.get("after") || 0),
+      );
+    }
+    if (
+      req.method !== "POST" ||
+      !["/api", "/api/mcp", "/extensions"].includes(pathname)
+    )
+      return reply({ error: "Unsupported route" }, 405);
+    if (!req.headers.get("content-type")?.startsWith("application/json"))
+      return reply({}, 415);
+    if (Number(req.headers.get("content-length")) > 16384 || !req.body)
+      return reply({}, 413);
+    const reader = req.body.getReader(),
+      decoder = new TextDecoder();
+    let text = "",
+      size = 0;
+    while (true) {
+      let { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 16384) {
+        await reader.cancel();
+        return reply({}, 413);
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    let data;
+    try {
+      data = JSON.parse(text + decoder.decode());
+    } catch {
+      return reply({}, 400);
+    }
+    if (!data || typeof data !== "object") return reply({}, 400);
+    if (pathname === "/api/mcp") return rpc(this, data);
+    const row =
+      pathname === "/extensions" ? this.publish(data) : this.build(data);
+    return reply(
+      row,
+      row.error ? (row.current !== undefined ? 409 : 400) : 200,
+    );
+  }
+  join(socket) {
+    if (this.clients.size >= 32) {
+      socket.close(1013, "Room full");
+      return;
+    }
+    const player = { id: crypto.randomUUID(), ...spawn() };
+    this.clients.set(socket, {
+      player,
+      input: [0, 0, false],
+      last: Date.now(),
+      count: 0,
+    });
+    socket.send(
+      JSON.stringify({
+        self: player.id,
+        modules: [...this.modules.values()].map((v) => v.entry),
+        snapshot: [...this.latest.values()],
+        revision: this.rev,
+      }),
+    );
+    if (!this.timer) this.timer = setInterval(() => this.tick(), 50);
+  }
+  leave(socket) {
+    this.clients.delete(socket);
+    if (!this.clients.size) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+  message(socket, msg) {
+    const c = this.clients.get(socket);
+    if (!c) return;
+    if (typeof msg !== "string" || msg.length > 128 || ++c.count > 10) {
+      socket.close(1008);
+      this.leave(socket);
+      return;
+    }
+    try {
+      const { gas, turn, brake, reset, select } = JSON.parse(msg);
+      if (select !== undefined) {
+        if (select === "" || this.modules.has(select)) {
+          c.player.module = select;
+          c.last = Date.now();
+        }
+        return;
+      }
+      if (
+        ![-1, 0, 1].includes(gas) ||
+        ![-1, 0, 1].includes(turn) ||
+        typeof brake !== "boolean"
+      )
+        return;
+      if (reset) Object.assign(c.player, spawn());
+      c.input = [gas, turn, brake];
+      c.last = Date.now();
+    } catch {}
+  }
+  tick() {
+    const now = Date.now();
+    for (const [s, c] of this.clients) {
+      c.count = 0;
+      if (now - c.last > 30000) {
+        s.close(1000);
+        this.leave(s);
+        continue;
+      }
+      advance(
+        c.player,
+        now - c.last > 700 ? [0, 0, true] : c.input,
+        this.latest,
+        this.modules.get(c.player.module)?.run,
+      );
+    }
+    this.broadcast({
+      players: Array.from(this.clients.values(), (c) => c.player),
+    });
+  }
+  broadcast(data) {
+    const msg = JSON.stringify(data);
+    for (const s of this.clients.keys())
+      try {
+        if (s.bufferedAmount > 262144) {
+          s.close(1013);
+          this.leave(s);
+        } else s.send(msg);
+      } catch {
+        this.leave(s);
+      }
+  }
+}

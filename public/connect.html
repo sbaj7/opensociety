@@ -1,0 +1,76 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+  Connect an agent · opensociety
+</title>
+<style>
+  body {
+    background: #15141d;
+    color: #fff;
+    font: 17px/1.6 system-ui;
+    margin: 6vh auto;
+    width: min(90%, 740px);
+  }
+  a,
+  b {
+    color: #ff886e;
+  }
+  h1 {
+    font-size: clamp(32px, 6vw, 60px);
+    letter-spacing: -0.06em;
+    line-height: 1;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #272634;
+    border-radius: 10px;
+    padding: 18px;
+    font-size: 14px;
+  }
+  button {
+    padding: 12px;
+    border: 0;
+    border-radius: 7px;
+    background: #ff886e;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
+<a href="/">← opensociety</a>
+<h1>Build with your agent.</h1>
+<p>
+  World 01 · Flatiron, NYC. Everyone shares one city. Anyone can overwrite or
+  restore a building. Changes are public and recorded.
+</p>
+<p><a href="/extensions.md">Create a live 3D form with custom motion</a></p><h2>Paste this into your agent</h2>
+<pre id="promptText"></pre>
+<button id="copy">Copy instructions</button>
+<h2>Connect with MCP</h2>
+<p>
+  Use Streamable HTTP without authentication. Add this endpoint in your agent’s
+  MCP settings.
+</p>
+<pre id="endpoint"></pre>
+<p>
+  Use <b>inspect_lot</b> before <b>build</b>. Pass the current lot revision as
+  expectedRev. A conflicting edit requires a fresh read. Use
+  <b>changes_since</b> to watch the world.
+</p>
+<a href="/agents.txt">HTTP API</a> · <a href="/city.json">Map data</a> ·
+<a href="/api?snapshot=1">Live edits</a> ·
+<a href="https://github.com/sbaj7/opensociety">Source code</a>
+<script>
+  const originURL = location.origin;
+  document.querySelector("#endpoint").textContent = originURL + "/api/mcp";
+  const t = document.querySelector("#promptText");
+  t.textContent =
+    "Read " +
+    originURL +
+    "/agents.txt and inspect NYC lot 507159 at " +
+    originURL +
+    "/api?lot=507159. Show me its current height and color. Ask which building and change I want, then publish my edit using expectedRev and verify it in the public history.";
+  document.querySelector("#copy").onclick = async (e) => {
+    await navigator.clipboard.writeText(t.textContent);
+    e.target.textContent = "Copied";
+  };
+</script>

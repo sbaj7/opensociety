@@ -1,0 +1,61 @@
+import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { extname } from "node:path";
+import { WebSocketServer } from "ws";
+import { Room } from "./src/room.js";
+const db = new DatabaseSync(process.env.DB_PATH || "world.sqlite");
+db.exec("PRAGMA journal_mode=WAL");
+const room = new Room((sql, ...args) => db.prepare(sql).all(...args));
+const files = new Set(readdirSync("public")),
+  types = {
+    ".js": "text/javascript",
+    ".html": "text/html",
+    ".css": "text/css",
+    ".json": "application/json",
+  };
+const originOk = (req) =>
+  !req.headers.origin ||
+  req.headers.origin === "http://" + req.headers.host ||
+  req.headers.origin === "https://" + req.headers.host;
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, "http://localhost");
+    if (!originOk(req)) {
+      res.writeHead(403).end();
+      return;
+    }
+    const file = url.pathname.slice(1) || "index.html";
+    if (files.has(file)) {
+      res.setHeader("Content-Type", types[extname(file)] || "text/plain");
+      res.end(readFileSync("public/" + file));
+      return;
+    }
+    const response = await room.api(
+      new Request(url, {
+        method: req.method,
+        headers: req.headers,
+        ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
+      }),
+    );
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  } catch {
+    res.writeHead(400).end();
+  }
+});
+const ws = new WebSocketServer({ noServer: true, maxPayload: 128 });
+server.on("upgrade", (req, socket, head) => {
+  if (req.url !== "/play" || !originOk(req)) return socket.destroy();
+  ws.handleUpgrade(req, socket, head, (s) => {
+    s.on("message", (data) => room.message(s, data.toString()));
+    s.on("close", () => room.leave(s));
+    s.on("error", () => room.leave(s));
+    room.join(s);
+  });
+});
+server.listen(
+  Number(process.env.PORT || 8080),
+  process.env.HOST || "127.0.0.1",
+  () => console.log("World ready on", server.address().port),
+);

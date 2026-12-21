@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>opensociety | NYC</title
+  ><link rel="stylesheet" href="/style.css" />
+  <main>
+    <header>
+      <b>NYC<i>.</i></b
+      >　<span id="status">Connecting…</span>
+    </header>
+    <div id="live"><select aria-label="Live builds" id="catalog"><option value="">Original coupe</option></select> <button id="notice" hidden></button></div><nav>
+      <button id="reset">Reset</button> <button id="mode">Build ↗</button>
+      <a href="/connect.html" target="_blank">Agents</a>
+      <a href="https://github.com/sbaj7/opensociety" target="_blank">GitHub</a>
+    </nav>
+    <aside hidden id="panel">
+      <strong id="name"></strong>
+      <p>Height in meters · 0 demolishes</p>
+      <input aria-label="Height" type="number" id="height" min="0" max="500" />
+      <input aria-label="Color" type="color" id="color" />
+      <p><button id="save">Publish to everyone</button></p>
+      <div id="history"></div>
+    </aside>
+    <footer>
+      <canvas id="map" width="170" height="150"></canvas>
+      <section>
+        <em id="speed">0</em> MPH<br />FLATIRON DISTRICT
+        <div id="hint">WASD · Space to handbrake</div>
+      </section>
+    </footer>
+    <div id="touch">
+      <button data-key="a">←</button><button data-key="d">→</button
+      ><button data-key="s">↓</button><button data-key="w">↑</button>
+    </div>
+  </main>
+  <script type="module" src="/game.js"></script>
+</html>

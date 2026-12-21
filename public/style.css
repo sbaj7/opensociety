@@ -1,0 +1,152 @@
+body {
+  margin: 0;
+  background: #251d30;
+  color: white;
+  font: 600 14px Arial;
+  overflow: hidden;
+}
+#scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  touch-action: none;
+}
+main > * {
+  position: fixed;
+  z-index: 2;
+}
+header,
+footer {
+  left: 3vw;
+  text-shadow: 0 2px 8px #161023;
+}
+header {
+  top: 4vh;
+}
+b {
+  font: bold italic 30px Arial;
+  letter-spacing: -2px;
+}
+i {
+  color: #ff6650;
+}
+nav {
+  right: 3vw;
+  top: 4vh;
+}
+button,
+a,
+input {
+  display: inline-block;
+  background: #171421e8;
+  border: 0;
+  color: white;
+  text-decoration: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover,
+a:hover,
+#mode,
+#save {
+  background: #ff6047;
+  color: #1a1020;
+}
+footer {
+  bottom: 4vh;
+  display: flex;
+  align-items: end;
+  gap: 18px;
+  pointer-events: none;
+}
+em {
+  font: bold italic 54px Arial;
+}
+section {
+  letter-spacing: 2px;
+}
+#hint,
+p {
+  font: 14px Arial;
+  letter-spacing: 0;
+  margin-top: 8px;
+}
+#map {
+  border: 2px solid #ffffffaa;
+  border-radius: 16px;
+}
+aside {
+  top: 14vh;
+  right: 3vw;
+  background: #1b1825f5;
+  padding: 20px;
+  border-radius: 16px;
+  max-height: 60vh;
+  overflow: auto;
+}
+input {
+  background: #393440;
+  width: 75px;
+  vertical-align: middle;
+}
+input[type="color"] {
+  height: 40px;
+  padding: 3px;
+}
+#history button {
+  display: block;
+  margin-top: 4px;
+  background: #413949;
+}
+#touch {
+  display: none;
+  touch-action: none;
+  bottom: 10px;
+  right: 10px;
+}
+#touch button {
+  font-size: 24px;
+  user-select: none;
+}
+@media (pointer: coarse) {
+  #touch {
+    display: block;
+  }
+  footer {
+    bottom: 80px;
+  }
+}
+@media (max-width: 650px) {
+  nav {
+    top: 80px;
+  }
+  aside {
+    top: 135px;
+  }
+  #map {
+    width: 100px;
+  }
+  header {
+    top: 18px;
+  }
+  section {
+    font-size: 11px;
+  }
+}
+@media (max-width: 500px) {
+  nav button,
+  nav a {
+    padding: 10px 9px;
+    font-size: 12px;
+  }
+  header {
+    font-size: 12px;
+  }
+}
+#live{top:calc(4vh + 54px);left:3vw;display:flex;gap:6px;flex-wrap:wrap}
+#catalog{font:inherit;color:white;background:#181622e6;padding:10px;border:0;border-radius:8px;max-width:45vw}
+#notice{background:#226250}
+[hidden]{display:none!important}
+@media(max-width:650px){#live{top:128px}#panel{top:180px}}

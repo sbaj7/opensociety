@@ -1,0 +1,95 @@
+import { catalog } from "./catalog.js";
+export function connect({ scene, car, apply, status, endpoint }) {
+  const peers = new Map();
+  let ws,
+    id,
+    revision = 0,
+    pose,
+    old = "",
+    sent = 0;
+  const models = catalog(car, (select) => {
+    if (ws.readyState === 1) ws.send(JSON.stringify({ select }));
+  });
+  function open() {
+    const u = new URL(endpoint, location.href);
+    u.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(u);
+    ws.onclose = () => {
+      status.textContent = "Reconnecting…";
+      setTimeout(open, 2000);
+    };
+    ws.onmessage = ({ data }) => {
+      const m = JSON.parse(data);
+      if (m.self) {
+        id = m.self;
+        m.modules.forEach((entry) => models.register(entry));
+        models.menu.value = "";
+        revision = m.revision;
+        m.snapshot.forEach(apply);
+        old = "";
+      }
+      if (m.module) models.register(m.module, true);
+      if (m.edit) {
+        revision = m.edit.rev;
+        apply(m.edit);
+      }
+      if (!m.players) return;
+      status.textContent = "● " + m.players.length + " ONLINE · r" + revision;
+      for (const [k, p] of peers)
+        if (!m.players.some((b) => b.id === k)) {
+          scene.remove(p.mesh);
+          p.mesh.userData.privatePaint.dispose();
+          peers.delete(k);
+        }
+      for (const b of m.players) {
+        if (b.id === id) {
+          pose = b;
+          models.display(car, b.module);
+          models.menu.value = b.module || "";
+          continue;
+        }
+        if (!peers.has(b.id)) {
+          const mesh = models.stock.clone();
+          mesh.children[0].material = mesh.children[0].material.clone();
+          mesh.userData.privatePaint = mesh.children[0].material;
+          mesh.children[0].material.color.setHSL(
+            parseInt(b.id.slice(0, 4), 16) / 65536,
+            0.85,
+            0.55,
+          );
+          mesh.position.set(b.x, 0, b.z);
+          scene.add(mesh);
+          peers.set(b.id, { mesh });
+        }
+        models.display(peers.get(b.id).mesh, b.module);
+        peers.get(b.id).target = b;
+      }
+    };
+  }
+  open();
+  function send(gas, turn, brake, reset = false) {
+    const packet = JSON.stringify({ gas, turn, brake: !!brake, reset });
+    if (
+      ws.readyState === 1 &&
+      (packet !== old || performance.now() - sent > 250)
+    ) {
+      ws.send(packet);
+      old = packet;
+      sent = performance.now();
+    }
+  }
+  return {
+    peers,
+    reset: () => send(0, 0, false, true),
+    step(dt, gas, turn, brake) {
+      send(gas, turn, brake);
+      const f = 1 - Math.exp(-dt * 18);
+      for (const { mesh, target: b } of peers.values()) {
+        mesh.position.x += (b.x - mesh.position.x) * f;
+        mesh.position.z += (b.z - mesh.position.z) * f;
+        mesh.rotation.set(b.pitch, b.heading, b.roll, "YXZ");
+      }
+      return pose;
+    },
+  };
+}

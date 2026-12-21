@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "id":"nyc-flatiron",
+  "title":"Flatiron District",
+  "origin":{"latitude":40.741,"longitude":-73.99},
+  "axes":["east","south"],
+  "units":"meters",
+  "geometry":"/city.json",
+  "bounds":[-490,-750,650,530],
+  "spawn":[94,-169,2.68],
+  "snapshot":"/api?snapshot=1",
+  "changes":"/api",
+  "players":"/play",
+  "agent":"/api/mcp"
+}
