@@ -15,3 +15,7 @@ To independently replay, start a fresh local database and run node proof.mjs htt
 [Pulse Gate](../examples/pulse-gate.json) came from the same independent contributor. It defines its own timing, scoring, geometry and input handling in JavaScript. Two protocol clients connected to the local PostGIS server before publication, then saw the same 37 parts and the same result from one action. See the [local run](spatial-game.jsonl). This checks server output, not rendering in Unreal.
 
 To replay, run `node runtime/live-check.mjs http://127.0.0.1:8090 pulse-gate` against a fresh instance. After both sessions join, POST examples/pulse-gate.json to /world with Content-Type application/json. Use a new ID if it already exists.
+
+### Cloudflare verification
+
+On the [public room](https://opensociety.sbaj7.workers.dev/health), Worker version 9c844aac-fa35-4e22-9130-6f02338c299d, the contributor agent POSTed [Pulse Gate](https://opensociety.sbaj7.workers.dev/world?id=pulse-gate) during two live protocol sessions. Both received 37 parts and the same MISS response to one action, with zero reconnects and no engine redeploy between join and interaction. [Public test output](cloud-game.jsonl). This does not establish in-engine playability or scalability.
