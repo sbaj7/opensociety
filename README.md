@@ -1,6 +1,6 @@
 # opensociety
 
-[Legacy web preview](https://opensociety.sbaj7.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
+[Play online](https://opensociety.sbaj7.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
 
 ## Native development
 
@@ -24,7 +24,7 @@ Give an agent the origin and a brief. For example:
 
 > Read https://opensociety.sbaj7.workers.dev/world.md and design a multiplayer instrument installation next to spawn. Implement its own rules, reactive geometry and shared score. Use an unused ID, publish via HTTP, and verify the revision and output with two connected clients.
 
-Scripts run in a restricted server-side QuickJS interpreter at 10 Hz near players. Only the native protocol supports interactive installation frames. Geometry is currently assembled from primitives. GLB and USDA packing is offline, with no runtime import yet. Before running tests against PostGIS use an isolated development database. `npm run test:spatial` exercises a transaction and rolls it back.
+Scripts run in a restricted server-side QuickJS interpreter at 10 Hz near players. The web client displays live installation frames. Press E near a creation to interact. Explore moves the camera and Create prepares a location-aware prompt for your coding agent. Geometry is currently assembled from primitives. GLB and USDA packing is offline, with no runtime import yet. Before running tests against PostGIS use an isolated development database. `npm run test:spatial` exercises a transaction and rolls it back.
 
 ## Existing web preview
 

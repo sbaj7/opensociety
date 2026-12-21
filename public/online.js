@@ -1,5 +1,5 @@
 import { catalog } from "./catalog.js";
-export function connect({ scene, car, apply, status, endpoint }) {
+export function connect({ exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,
     id,
@@ -7,7 +7,9 @@ export function connect({ scene, car, apply, status, endpoint }) {
     pose,
     old = "",
     sent = 0;
+  let wanted = new URLSearchParams(location.search).get("drive") ?? "tideglass";
   const models = catalog(car, (select) => {
+    wanted = select;
     if (ws.readyState === 1) ws.send(JSON.stringify({ select }));
   });
   function open() {
@@ -15,6 +17,8 @@ export function connect({ scene, car, apply, status, endpoint }) {
     u.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     ws = new WebSocket(u);
     ws.onclose = () => {
+      exhibits.clear();
+      pose = null;
       status.textContent = "Reconnecting…";
       setTimeout(open, 2000);
     };
@@ -23,7 +27,8 @@ export function connect({ scene, car, apply, status, endpoint }) {
       if (m.self) {
         id = m.self;
         m.modules.forEach((entry) => models.register(entry));
-        models.menu.value = "";
+        if (m.modules.some((e) => e.id === wanted))
+          ws.send(JSON.stringify({ select: wanted }));
         revision = m.revision;
         m.snapshot.forEach(apply);
         old = "";
@@ -33,6 +38,7 @@ export function connect({ scene, car, apply, status, endpoint }) {
         revision = m.edit.rev;
         apply(m.edit);
       }
+      if (m.frames) exhibits.receive(m.frames);
       if (!m.players) return;
       status.textContent = "● " + m.players.length + " ONLINE · r" + revision;
       for (const [k, p] of peers)
@@ -45,7 +51,7 @@ export function connect({ scene, car, apply, status, endpoint }) {
         if (b.id === id) {
           pose = b;
           models.display(car, b.module);
-          models.menu.value = b.module || "";
+
           continue;
         }
         if (!peers.has(b.id)) {
@@ -80,6 +86,9 @@ export function connect({ scene, car, apply, status, endpoint }) {
   }
   return {
     peers,
+    action: () => {
+      if (ws.readyState === 1) ws.send(JSON.stringify({ action: true }));
+    },
     reset: () => send(0, 0, false, true),
     step(dt, gas, turn, brake) {
       send(gas, turn, brake);

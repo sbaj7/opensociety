@@ -7,7 +7,6 @@ const shapes = {
 export function catalog(car, select) {
   const stock = car.clone(),
     entries = new Map(),
-    menu = document.querySelector("#catalog"),
     notice = document.querySelector("#notice");
   function register(entry, live = false) {
     const old = entries.get(entry.id);
@@ -30,13 +29,8 @@ export function catalog(car, select) {
       group.add(mesh);
     }
     entries.set(entry.id, { group, rev: entry.rev });
-    const opt = old
-      ? Array.from(menu.options).find((o) => o.value === entry.id)
-      : new Option(entry.name, entry.id);
-    opt.textContent = entry.name;
-    if (!old) menu.add(opt);
-    if (live) {
-      notice.textContent = "New build · " + entry.name + " — Use";
+    if (live && !old) {
+      notice.textContent = "Drive " + entry.name;
       notice.hidden = false;
       notice.onclick = () => {
         select(entry.id);
@@ -52,10 +46,5 @@ export function catalog(car, select) {
     mesh.add(...[...(entry?.group || stock).clone().children]);
     mesh.userData.version = rev;
   }
-  menu.onchange = () => {
-    select(menu.value);
-    notice.hidden = true;
-    menu.blur();
-  };
-  return { register, display, stock, menu };
+  return { register, display, stock };
 }

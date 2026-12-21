@@ -1,3 +1,5 @@
+import { streamTiles } from "./tiles.js";
+import { installations } from "./frames.js";
 import { streets } from "./street.js";
 const world = await (await fetch("/world.json")).json();
 import { connect } from "./online.js";
@@ -32,8 +34,13 @@ const cube = new T.BoxGeometry(),
     parent.add(m);
     return m;
   };
-box(0, -0.2, 0, 2600, 0.4, 2600, 0x988984);
-for (let [name, pts] of roads)
+const ground = box(0, -0.2, 0, 2600, 0.4, 2600, 0x988984);
+function addRoad(road, seed = false) {
+  const [name, pts] = road,
+    group = new T.Group();
+  scene.add(group);
+  if (!seed) roads.push(road);
+
   for (let i = 1; i < pts.length; i++) {
     let [x, z] = pts[i - 1],
       [a, b] = pts[i],
@@ -47,10 +54,28 @@ for (let [name, pts] of roads)
       0.02,
       len + 6,
       0x393848,
+      group,
     ).rotation.y = angle;
-    box((a + x) / 2, 0.03, (z + b) / 2, 0.16, 0.01, len, 0xffbd52).rotation.y =
-      angle;
+    box(
+      (a + x) / 2,
+      0.03,
+      (z + b) / 2,
+      0.16,
+      0.01,
+      len,
+      0xffbd52,
+      group,
+    ).rotation.y = angle;
   }
+  for (const m of group.children) m.castShadow = false;
+  return { group, road };
+}
+function removeRoad({ group, road }) {
+  roads.splice(roads.indexOf(road), 1);
+  scene.remove(group);
+  group.children.forEach((m) => m.material.dispose());
+}
+for (const road of roads) addRoad(road, true);
 const tile = document.createElement("canvas");
 tile.width = tile.height = 256;
 const ct = tile.getContext("2d");
@@ -71,7 +96,9 @@ tex.wrapS = tex.wrapT = T.RepeatWrapping;
 tex.repeat.set(1 / 24, 1 / 28);
 tex.colorSpace = T.SRGBColorSpace;
 const byId = new Map();
-for (let l of lots) {
+const changes = new Map();
+function addLot(l, seed = false) {
+  if (!seed) lots.push(l);
   const shape = new T.Shape(l.p.map(([x, z]) => new T.Vector2(x, -z))),
     g = new T.ExtrudeGeometry(shape, { depth: l.h, bevelEnabled: false });
   g.rotateX(-Math.PI / 2);
@@ -85,7 +112,29 @@ for (let l of lots) {
   l.m.castShadow = l.m.receiveShadow = true;
   scene.add(l.m);
   byId.set(l.id, l);
+  if (changes.has(l.id)) apply(changes.get(l.id));
 }
+function removeLot(l) {
+  byId.delete(l.id);
+  lots.splice(lots.indexOf(l), 1);
+  for (const mesh of [l.m, ...(l.parts || [])]) {
+    scene.remove(mesh);
+    mesh.material.forEach((m) => m.dispose());
+  }
+  l.m.geometry.dispose();
+}
+for (const l of lots) addLot(l, true);
+const stream = streamTiles({
+    world,
+    lots,
+    roads,
+    byId,
+    addLot,
+    addRoad,
+    removeLot,
+    removeRoad,
+  }),
+  exhibits = installations(scene);
 const car = new T.Group();
 scene.add(car);
 function part(...a) {
@@ -114,13 +163,51 @@ let chase = world.spawn[2],
   v = 0,
   build = false,
   keys = {},
-  selected,
+  drag,
   zoom = 320;
 car.position.set(world.spawn[0], 0, world.spawn[1]);
-$("reset").onclick = () => session.reset();
-onkeydown = (e) => (keys[e.key.toLowerCase()] = true);
+const focus = new T.Vector3(),
+  brief = $("brief"),
+  iframe = brief.querySelector("iframe");
+$("create").onclick = () => {
+  keys = {};
+  const { x, z } = build ? focus : car.position;
+  const url = "/connect.html?x=" + x.toFixed(1) + "&z=" + z.toFixed(1);
+  if (iframe.getAttribute("src") !== url) iframe.src = url;
+  brief.showModal();
+};
+$("close").onclick = () => brief.close();
+brief.onclose = () => document.activeElement?.blur();
+window.addEventListener("message", (e) => {
+  if (
+    e.origin === location.origin &&
+    e.source === iframe.contentWindow &&
+    e.data === "closeBrief"
+  )
+    brief.close();
+});
+$("reset").onclick = () => {
+  if (build) toggle();
+  session.reset();
+  $("reset").blur();
+};
+$("action").onclick = () => {
+  session.action();
+  $("action").blur();
+};
+onkeydown = (e) => {
+  if (brief.open) return;
+  const key = e.key.toLowerCase();
+  if (key === "escape" && build) toggle();
+  if (key === "e" && !e.repeat && !$("action").hidden) session.action();
+  if (key.startsWith("arrow") || key === " ") e.preventDefault();
+  keys[key] = true;
+};
 onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
-onblur = () => (keys = {});
+onblur = () => {
+  keys = {};
+  drag = null;
+};
 for (let b of document.querySelectorAll("[data-key]")) {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
@@ -128,63 +215,45 @@ for (let b of document.querySelectorAll("[data-key]")) {
   };
   b.onlostpointercapture = () => (keys[b.dataset.key] = false);
 }
-$("mode").onclick = () => {
+function toggle() {
   build = !build;
-  v = 0;
-  $("panel").hidden = true;
-  $("mode").textContent = build ? "Drive" : "Build ↗";
-  $("hint").textContent = build
-    ? "Pick a roof · Scroll to zoom"
-    : "WASD or arrows to drive";
+  keys = {};
+  drag = null;
+  focus.copy(car.position);
+  document.body.classList.toggle("building", build);
+  $("tools").hidden = $("reticle").hidden = !build;
+  $("mode").textContent = build ? "Drive" : "Explore";
+  $("mode").blur();
   scene.fog.density = build ? 0.00055 : 0.003;
-};
-r.domElement.onwheel = (e) =>
-  (zoom = Math.max(70, Math.min(1200, zoom + e.deltaY * 0.5)));
-async function edit(l) {
-  selected = l;
-  selected.editRev = l.rev ?? 0;
-  $("panel").hidden = false;
-  $("name").textContent = l.id === 507159 ? "Flatiron Building" : "Lot " + l.id;
-  $("height").value = l.height ?? l.h;
-  $("color").value = l.color || l.base;
-  let hist = $("history");
-  hist.replaceChildren();
-  let rows = await (await fetch("/api?lot=" + l.id)).json();
-  if (selected !== l) return;
-  if (rows.length) {
-    apply(rows[0]);
-    l.editRev = l.rev;
-    $("height").value = l.height;
-    $("color").value = l.color;
-  }
-  for (let row of [{ height: l.h, color: l.base }, ...rows]) {
-    let b = document.createElement("button");
-    b.textContent =
-      (row.rev ? "#" + row.rev : "Original") +
-      " · " +
-      row.height +
-      " m · Restore";
-    b.onclick = () => publish(l, row.height, row.color, row.tiers);
-    hist.append(b);
-  }
+  r.domElement.style.cursor = build ? "grab" : "default";
 }
-r.domElement.onclick = (e) => {
-  if (!build) return;
-  let ray = new T.Raycaster();
-  ray.setFromCamera(
-    {
-      x: (e.clientX / innerWidth) * 2 - 1,
-      y: 1 - (e.clientY / innerHeight) * 2,
-    },
-    cam,
-  );
-  let hit = ray.intersectObjects(
-    lots.flatMap((l) => [l.m, ...(l.parts || [])]),
-    false,
-  )[0];
-  if (hit) edit(byId.get(hit.object.userData.id));
+$("mode").onclick = toggle;
+function scale(n) {
+  zoom = T.MathUtils.clamp(zoom * n, 160, 900);
+}
+$("plus").onclick = () => scale(0.8);
+$("minus").onclick = () => scale(1.25);
+r.domElement.onwheel = (e) => {
+  if (build) scale(Math.exp(e.deltaY * 0.001));
 };
+r.domElement.onpointerdown = (e) => {
+  if (build) {
+    drag = e;
+    r.domElement.setPointerCapture(e.pointerId);
+  }
+};
+r.domElement.onpointermove = (e) => {
+  if (build && drag?.pointerId === e.pointerId) {
+    const m = (zoom * 1.32) / innerHeight;
+    focus.x -= (e.clientX - drag.clientX) * m;
+    focus.z -= (e.clientY - drag.clientY) * m;
+    drag = e;
+  }
+};
+r.domElement.onlostpointercapture = () => (drag = null);
 function apply(row) {
+  if (changes.get(row.lot)?.rev > row.rev) return;
+  changes.set(row.lot, row);
   let l = byId.get(row.lot);
   if (!l || l.rev >= row.rev) return;
   Object.assign(l, row);
@@ -217,31 +286,8 @@ function apply(row) {
     base += t.height;
   }
 }
-async function publish(l, height, color, tiers = []) {
-  let res = await fetch("/api", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      lot: l.id,
-      height,
-      color,
-      tiers,
-      expectedRev: l.editRev,
-    }),
-  });
-  if (res.status === 409) {
-    edit(l);
-    return alert(
-      "A newer edit arrived. Review the latest history before publishing.",
-    );
-  }
-  if (!res.ok) return alert("Use whole meters from 0 to 500.");
-  apply(await res.json());
-  edit(l);
-}
-$("save").onclick = () =>
-  publish(selected, +$("height").value, $("color").value);
 const session = connect({
+  exhibits,
   scene,
   car,
   apply,
@@ -258,9 +304,9 @@ function frame() {
     t = k("d", "arrowright") - k("a", "arrowleft");
   const body = session.step(
     dt,
-    build ? 0 : s,
-    build ? 0 : t,
-    build || keys[" "],
+    build || brief.open ? 0 : s,
+    build || brief.open ? 0 : t,
+    build || brief.open || keys[" "],
   );
   if (body) {
     v = body.speed;
@@ -276,14 +322,33 @@ function frame() {
   dz = -Math.cos(chase);
   cam.fov = build ? 65 : 58 + Math.abs(v) * 0.36;
   cam.updateProjectionMatrix();
-  cam.position.set(
-    pos.x - dx * (build ? 0 : 7),
-    build ? zoom : 3.05,
-    pos.z + (build ? zoom * 0.24 : -dz * 7),
-  );
-  cam.lookAt(pos.x + dx * 5, build ? 0 : 1.08, pos.z + dz * 5);
-
-  ambience(pos, build);
+  const target = build ? focus : pos;
+  if (build) {
+    const [a, b, c, d] = world.coverage;
+    focus.x = T.MathUtils.clamp(focus.x + t * dt * zoom * 0.7, a, c);
+    focus.z = T.MathUtils.clamp(focus.z - s * dt * zoom * 0.7, b, d);
+    $("location").textContent =
+      "X " + Math.round(focus.x) + " · Z " + Math.round(focus.z);
+    cam.position.set(focus.x, zoom, focus.z + zoom * 0.24);
+    cam.lookAt(focus);
+  } else {
+    cam.position.set(pos.x - dx * 8, 3.4, pos.z - dz * 8);
+    cam.lookAt(pos.x + dx * 5, 1.55, pos.z + dz * 5);
+  }
+  ground.position.set(target.x, -0.2, target.z);
+  stream(target.x, target.z);
+  ambience(target, build);
+  exhibits.update(dt, pos, build);
+  for (const { mesh } of session.peers.values()) {
+    const x = mesh.position.x - pos.x,
+      z = mesh.position.z - pos.z,
+      along = x * dx + z * dz;
+    mesh.visible =
+      Math.hypot(x, z) > 3.9 &&
+      (build || along > 0 || along < -10 || Math.abs(x * dz - z * dx) > 2);
+  }
+  $("district").textContent =
+    Math.hypot(pos.x, pos.z) < 450 ? "FLATIRON DISTRICT" : "MANHATTAN";
   r.render(scene, cam);
   $("speed").textContent = Math.round(Math.abs(v) * 2.237);
   c.fillStyle = "#211f30";

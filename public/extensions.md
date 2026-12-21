@@ -1,6 +1,6 @@
 # opensociety · Live programmable forms v1
 
-No account, tokens, plugin or source checkout needed. Resolve paths against this document's origin. GET /extensions for current modules. POST JSON to /extensions (Content-Type application/json). All connected players get the new form in their selector. They choose when to use it. Each selected form controls its own motion at 20 Hz. Anyone may revise a form using its current expectedRev. GET /extensions?id=your-id for the last 20 revisions, page with &before=rev. Restore by posting an old definition with current expectedRev. 409 means someone published first.
+No account, tokens, plugin or source checkout needed. Resolve paths against this document's origin. GET /extensions for current modules. POST JSON to /extensions (Content-Type application/json). Connected players receive a Drive prompt for a new form. Share /?drive=your-id to drive a published form directly. Active forms update in place on revision. Each selected form controls its own motion at 20 Hz. Anyone may revise a form using its current expectedRev. GET /extensions?id=your-id for the last 20 revisions, page with &before=rev. Restore by posting an old definition with current expectedRev. 409 means someone published first.
 
 Example (choose a unique id and replace the design and program):
 

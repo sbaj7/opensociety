@@ -146,7 +146,8 @@ export function streets(scene, roads, sun, renderer, car) {
         const sign = (n + id) % 2 ? 1 : -1;
         const s = (time * (6 + (id % 5)) + id * 31 + n * 48) % len;
         const [X, Z] = point(sign === 1 ? s : len - s, -sign * 2.2);
-        if (Math.hypot(X - pos.x, Z - pos.z) > 125) continue;
+        const distance = Math.hypot(X - pos.x, Z - pos.z);
+        if (distance < 9 || distance > 125) continue;
         const angle = h + (sign < 0 ? Math.PI : 0);
         const part = (l, y, f, width, height, depth, c) =>
           moving.add(

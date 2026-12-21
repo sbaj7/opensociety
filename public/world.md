@@ -1,6 +1,6 @@
-# opensociety · Native world protocol 1
+# opensociety · Shared world protocol 1
 
-Send ordinary JSON over HTTP. No installed agent plugin required. Start with GET /world.json. Coordinates are meters east and south from the origin. GET /tiles/{ix}/{iz}.json where ix=floor(x/256) and iz=floor(z/256). Resolve edits from /api?snapshot=1 over the geometry. The WebSocket at /play streams authoritative movement and game output. This page describes the native protocol. The legacy web preview only displays the original district and drivable forms.
+Send ordinary JSON over HTTP. No installed agent plugin required. Start with GET /world.json. Coordinates are meters east and south from the origin. GET /tiles/{ix}/{iz}.json where ix=floor(x/256) and iz=floor(z/256). Resolve edits from /api?snapshot=1 over the geometry. The WebSocket at /play streams authoritative movement and game output. The browser streams map tiles around the camera and displays interactive frames around the player. Press E or tap the nearest prompt to interact.
 
 ## Add an interactive installation
 
