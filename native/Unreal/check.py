@@ -20,3 +20,22 @@ assert any(lot["id"] == 507159 for lot in city["lots"])
 assert all(len(lot["p"]) >= 3 and all(math.isfinite(n) for p in lot["p"] for n in p) for lot in city["lots"])
 assert all(len(road[1]) >= 2 for road in city["roads"])
 print(f"3 targets, {len(city['lots'])} lots, {len(city['roads'])} roads, protocol keys verified")
+
+tiles = root.parents[1] / "public/tiles"
+files = list(tiles.glob("*/*.json"))
+assert files and (tiles / "0/-1.json").is_file()
+for token in ("NoStreamTiles", "/tiles/%d/%d.json", "EvictTiles", "RetryTileAt", "RoadKeys.Contains"):
+    assert token in cpp
+all_lots, roads = set(), set()
+for path in files:
+    tile = json.loads(path.read_text())
+    x, z = int(path.parent.name), int(path.stem)
+    for lot in tile["lots"]:
+        assert len(lot["p"]) >= 3 and lot["h"] > 0
+        all_lots.add(lot["id"])
+    for name, points in tile["roads"]:
+        for a, b in zip(points, points[1:]):
+            assert len(a) == len(b) == 2 and all(math.isfinite(n) for n in a + b)
+            roads.add(tuple(sorted((tuple(a),tuple(b)))))
+assert all_lots and roads
+print(f"{len(files)} streaming tiles, {len(all_lots)} unique lots, {len(roads)} unique road segments")

@@ -9,6 +9,7 @@
 class IWebSocket;
 class ACameraActor;
 class UProceduralMeshComponent;
+class UInstancedStaticMeshComponent;
 class UMaterialInterface;
 
 UCLASS()
@@ -64,7 +65,16 @@ private:
     double ReconnectAt = 0, RetryMapAt = 0, SendAt = 0;
     FString LastControls;
     bool bStream = false;
-    TSet<FIntPoint> Loaded;
+    TMap<FIntPoint,TSharedPtr<FJsonObject>> Loaded;
+    TMap<FIntPoint,double> RetryTileAt;
+    TMap<FIntPoint,int32> Failures;
+    TSharedPtr<FJsonObject> BaseDistrict;
+    TWeakObjectPtr<UInstancedStaticMeshComponent> Streets;
+    TSet<FString> RoadKeys;
+    FIntPoint LastCell = FIntPoint(MAX_int32, MAX_int32);
+    void AddStreets(const TSharedPtr<FJsonObject>& Data);
+    void EvictTiles(FIntPoint Center);
+    void TileFailure(FIntPoint Cell);
     void StreamTile(FVector Position);
     void OnTile(FHttpRequestPtr Request,FHttpResponsePtr Response,bool Ok,FIntPoint Cell);
 };

@@ -270,17 +270,17 @@ void AWorldDriver::PlayerTick(float DeltaSeconds)
 void AWorldDriver::StreamTile(FVector Position)
 {
     const FIntPoint Center(FMath::FloorToInt(Position.Y/25600.),FMath::FloorToInt(-Position.X/25600.));
+    if(Center!=LastCell) { EvictTiles(Center); LastCell=Center; }
     for (int32 Radius=0;Radius<=1;Radius++)
         for(int32 X=-Radius;X<=Radius;X++) for(int32 Z=-Radius;Z<=Radius;Z++)
         {
             const FIntPoint Cell=Center+FIntPoint(X,Z);
-            if(Loaded.Contains(Cell)) continue;
-            Loaded.Add(Cell);
+            if(Loaded.Contains(Cell) || RetryTileAt.FindRef(Cell)>FPlatformTime::Seconds()) continue;
             Pending=FHttpModule::Get().CreateRequest();
             Pending->SetURL(Origin+FString::Printf(TEXT("/tiles/%d/%d.json"),Cell.X,Cell.Y));
             Pending->SetVerb(TEXT("GET"));
             Pending->OnProcessRequestComplete().BindUObject(this,&AWorldDriver::OnTile,Cell);
-            if(!Pending->ProcessRequest()) Pending.Reset();
+            if(!Pending->ProcessRequest()) { Pending.Reset(); TileFailure(Cell); }
             return;
         }
 }
@@ -288,8 +288,25 @@ void AWorldDriver::StreamTile(FVector Position)
 void AWorldDriver::OnTile(FHttpRequestPtr Request,FHttpResponsePtr Response,bool Ok,FIntPoint Cell)
 {
     Pending.Reset();
-    if(!Ok || !Response || Response->GetResponseCode()!=200) return;
-    auto Data=ParseObject(Response->GetContentAsString());
-    if(Data && Data->HasTypedField<EJson::Array>(TEXT("lots")) &&
-        Data->HasTypedField<EJson::Array>(TEXT("roads"))) BuildCity(Data);
+    if(Ok && Response && Response->GetResponseCode()==200)
+    {
+        auto Data=ParseObject(Response->GetContentAsString());
+        if(Data && Data->HasTypedField<EJson::Array>(TEXT("lots")) &&
+            Data->HasTypedField<EJson::Array>(TEXT("roads")))
+        {
+            Loaded.Add(Cell,Data);
+            Failures.Remove(Cell);
+            RetryTileAt.Remove(Cell);
+            BuildCity(Data);
+            return;
+        }
+    }
+    TileFailure(Cell);
+}
+
+void AWorldDriver::TileFailure(FIntPoint Cell)
+{
+    int32& Attempts=Failures.FindOrAdd(Cell);
+    Attempts=FMath::Min(Attempts+1,6);
+    RetryTileAt.Add(Cell,FPlatformTime::Seconds()+(1<<Attempts));
 }

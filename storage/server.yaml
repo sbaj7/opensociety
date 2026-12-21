@@ -1,0 +1,36 @@
+services:
+  bootstrap:
+    image: opensociety-db:17
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: opensociety
+      PGDATABASE: opensociety
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - .:/work/storage:ro
+      - ../public/city.json:/work/public/city.json:ro
+      - ../src/genesis.json:/work/src/genesis.json:ro
+    working_dir: /work
+    command: ["psql","-X","-v","ON_ERROR_STOP=1","-f","storage/bootstrap.sql"]
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGUSER: opensociety
+      PGDATABASE: opensociety
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - programs:/var/lib/opensociety
+    ports:
+      - "127.0.0.1:${GAME_PORT:-8090}:8090/tcp"
+      - "127.0.0.1:${GAME_PORT:-8090}:8090/udp"
+volumes:
+  programs:

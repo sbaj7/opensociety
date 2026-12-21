@@ -1,0 +1,13 @@
+*
+!package.json
+!package-lock.json
+!public/
+!public/**
+!src/
+!src/**
+!runtime/
+!runtime/**
+!sdk/
+!sdk/**
+!dedicated/
+!dedicated/**

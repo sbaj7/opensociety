@@ -73,9 +73,23 @@ void AWorldDriver::BuildCity(const TSharedPtr<FJsonObject>& Data)
         C->RegisterComponent();
         return C;
     };
-    if(Parcels.IsEmpty())
+    if(!BaseDistrict)
+    {
+        BaseDistrict=Data;
         Boxes(FColor(130,130,128))->AddInstance(FTransform(FQuat::Identity,FVector(0,0,-50),FVector(50000,50000,1)));
-    auto* Roads=Boxes(FColor(56,62,72));
+        Streets=Boxes(FColor(56,62,72));
+    }
+    AddStreets(Data);
+    for(const auto& V:Data->GetArrayField(TEXT("lots")))
+    {
+        const auto D=V->AsObject();
+        const int32 Id=D->GetIntegerField(TEXT("id"));
+        if(!Parcels.Contains(Id)) { Parcels.Add(Id,D); RenderLot(Id); }
+    }
+}
+
+void AWorldDriver::AddStreets(const TSharedPtr<FJsonObject>& Data)
+{
     for(const auto& Road:Data->GetArrayField(TEXT("roads")))
     {
         const auto& Pair=Road->AsArray();
@@ -83,15 +97,44 @@ void AWorldDriver::BuildCity(const TSharedPtr<FJsonObject>& Data)
         for(int32 I=1;I<P.Num();I++)
         {
             FVector A(Point(P[I-1]->AsArray()),0), B(Point(P[I]->AsArray()),0);
-            Roads->AddInstance(FTransform((B-A).Rotation(),(A+B)*.5,FVector((B-A).Size()*.01+.5,11,.04)));
+            if(A.X>B.X || (A.X==B.X && A.Y>B.Y)) Swap(A,B);
+            const FString Key=FString::Printf(TEXT("%d,%d/%d,%d"), FMath::RoundToInt(A.X),
+                FMath::RoundToInt(A.Y),FMath::RoundToInt(B.X),FMath::RoundToInt(B.Y));
+            if(RoadKeys.Contains(Key)) continue;
+            RoadKeys.Add(Key);
+            Streets->AddInstance(FTransform((B-A).Rotation(),(A+B)*.5,FVector((B-A).Size()*.01+.5,11,.04)));
         }
     }
-    for(const auto& V:Data->GetArrayField(TEXT("lots")))
-    {
-        const auto D=V->AsObject();
-        const int32 Id=D->GetIntegerField(TEXT("id"));
-        if(!Parcels.Contains(Id)) { Parcels.Add(Id,D); RenderLot(Id); }
-    }
+}
+
+void AWorldDriver::EvictTiles(FIntPoint Center)
+{
+    auto Outside=[Center](FIntPoint Cell){
+        return FMath::Abs(Center.X-Cell.X)>2 || FMath::Abs(Center.Y-Cell.Y)>2;
+    };
+    for(auto It=RetryTileAt.CreateIterator(); It; ++It)
+        if(Outside(It.Key())) { Failures.Remove(It.Key()); It.RemoveCurrent(); }
+    bool Changed=false;
+    for(auto It=Loaded.CreateIterator(); It; ++It)
+        if(Outside(It.Key())) { It.RemoveCurrent(); Changed=true; }
+    if(!Changed) return;
+    Streets->ClearInstances();
+    RoadKeys.Reset();
+    TSet<int32> Retained;
+    auto Keep=[&](const TSharedPtr<FJsonObject>& Data){
+        AddStreets(Data);
+        for(const auto& V:Data->GetArrayField(TEXT("lots")))
+            Retained.Add(V->AsObject()->GetIntegerField(TEXT("id")));
+    };
+    Keep(BaseDistrict);
+    for(const auto& Tile:Loaded) Keep(Tile.Value);
+    for(auto It=Buildings.CreateIterator();It;++It)
+        if(!Retained.Contains(It.Key()))
+        {
+            Parcels.Remove(It.Key());
+            if(It.Value().IsValid()) It.Value()->DestroyComponent();
+            It.RemoveCurrent();
+        }
 }
 
 void AWorldDriver::RenderLot(int32 Lot)

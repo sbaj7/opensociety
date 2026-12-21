@@ -41,3 +41,16 @@ node storage/import-nyc.mjs -74.001 40.731 -73.977 40.753
 The CLI fetches complete features intersecting the box from NYC Open Data building footprints (5zhs-2jue) and mapped roads (inkn-q76z). It uses the same local projection and outer building rings as import.mjs. Existing building IDs and edits stay untouched. Roads keep their full geometry across box edges. Matching labels with equivalent geometry are skipped, even when the coordinate order is reversed. New road IDs are negative to avoid collision with positive seed indices. Split any box over 10,000 features per dataset into smaller overlapping boxes.
 
 Imports add geometry without advancing the building edit cursor. Refresh loaded tiles after an import and reload any process that caches map geometry in memory. This importer does not reconcile changes or deletions from newer upstream surveys.
+
+## One-command local dedicated stack
+
+From the repository root, supply a fresh development password via the POSTGRES_PASSWORD environment variable, then run
+
+    docker compose -f storage/compose.yaml -f storage/server.yaml up -d --build
+    node smoke.mjs http://127.0.0.1:8090
+
+This starts the isolated PostgreSQL service, waits for the schema and base fixtures and launches the authoritative server on TCP and UDP port 8090. The database is bound to loopback port 55432. Use GAME_PORT and PGPORT for alternate host ports. For different hosts, keep UDP inside a trusted network. This stack is separate from the public Worker. Run the incremental import against this database to include the outer district, then restart the server to rebuild its collision index.
+
+    docker compose -f storage/compose.yaml -f storage/server.yaml down
+
+Named volumes keep PostgreSQL geometry and local program checkpoints across restarts.
