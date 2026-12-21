@@ -1,8 +1,9 @@
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
-import { streamTiles } from "./tiles.js?v=5557d19";
+import { surfaces } from "./textures.js?v=w1";
+import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=5557d19";
-import { streets } from "./street.js?v=5557d19";
+import { streets } from "./street.js?v=w1";
 const world = await (await fetch("/world.json")).json();
 import { connect } from "./online.js?v=5557d19";
 
@@ -40,69 +41,40 @@ const cube = new T.BoxGeometry(),
     parent.add(m);
     return m;
   };
-const ground = box(0, -0.2, 0, 2600, 0.4, 2600, 0x988984);
+const look = surfaces(r, pavement.map);
+const ground = new T.Mesh(cube, look.ground(0xc9c3ba));
+ground.scale.set(2600, 0.4, 2600);
+ground.receiveShadow = true;
+scene.add(ground);
+// Surveyed curb-to-curb widths and lane counts from runtime/widths.mjs.
+const roadWidth = (road) =>
+  road[2] || (/AVE|BROADWAY|23 ST/.test(road[0]) ? 17 : 9.1);
 function addRoad(road, seed = false) {
-  const [name, pts] = road,
+  const [, pts, , lanes = 1, park = 2, oneWay = 1] = road,
+    width = roadWidth(road),
+    rank = width < 11 ? 0 : width < 15 ? 1 : width < 19 ? 2 : 3,
     group = new T.Group();
   scene.add(group);
   if (!seed) roads.push(road);
-
   for (let i = 1; i < pts.length; i++) {
-    let [x, z] = pts[i - 1],
-      [a, b] = pts[i],
-      len = Math.hypot(a - x, b - z),
-      angle = Math.atan2(a - x, b - z);
-    box(
-      (a + x) / 2,
-      0.01 + (name?.includes("AVE") ? 0.005 : 0),
-      (z + b) / 2,
-      /AVE|BROADWAY|23 ST/.test(name) ? 16 : 10,
-      0.02,
-      len + 6,
-      pavement,
-      group,
-    ).rotation.y = angle;
-    box(
-      (a + x) / 2,
-      0.03,
-      (z + b) / 2,
-      0.16,
-      0.01,
-      len,
-      0xffbd52,
-      group,
-    ).rotation.y = angle;
+    const [x, z] = pts[i - 1],
+      [u, v] = pts[i];
+    if (Math.hypot(u - x, v - z) < 0.05) continue;
+    const m = new T.Mesh(
+      look.roadGeometry(pts[i - 1], pts[i], width, lanes, park, oneWay),
+      look.roadMaterial(rank),
+    );
+    m.receiveShadow = true;
+    group.add(m);
   }
-  for (const m of group.children) m.castShadow = false;
   return { group, road };
 }
 function removeRoad({ group, road }) {
   roads.splice(roads.indexOf(road), 1);
   scene.remove(group);
-  group.children.forEach((m) => {
-    if (m.material !== pavement) m.material.dispose();
-  });
+  group.children.forEach((m) => m.geometry.dispose());
 }
 for (const road of roads) addRoad(road, true);
-const tile = document.createElement("canvas");
-tile.width = tile.height = 256;
-const ct = tile.getContext("2d");
-ct.fillStyle = "#fff";
-ct.fillRect(0, 0, 256, 256);
-for (let i = 0; i < 256; i += 32)
-  for (let j = 0; j < 256; j += 32) {
-    ct.fillStyle = "#baaca3";
-    ct.fillRect(i, j, 32, 2);
-    ct.fillStyle = Math.random() < 0.18 ? "#fff0aa" : "#414862";
-    ct.fillRect(i + 6, j + 5, 20, 23);
-    ct.fillStyle = "#222434";
-    ct.fillRect(i + 6, j + 5, 20, 3);
-    ct.fillRect(i + 15, j + 5, 1, 22);
-  }
-let tex = new T.CanvasTexture(tile);
-tex.wrapS = tex.wrapT = T.RepeatWrapping;
-tex.repeat.set(1 / 24, 1 / 28);
-tex.colorSpace = T.SRGBColorSpace;
 const byId = new Map();
 const changes = new Map();
 function addLot(l, seed = false) {
@@ -111,16 +83,25 @@ function addLot(l, seed = false) {
     g = new T.ExtrudeGeometry(shape, { depth: l.h, bevelEnabled: false });
   g.rotateX(-Math.PI / 2);
   g.computeBoundingBox();
-  l.base = ["#dfa38a", "#edd6b7", "#bc8175", "#adbed2", "#d9b6a4"][l.id % 5];
-  l.m = new T.Mesh(g, [
-    new T.MeshLambertMaterial({ color: l.base }),
-    new T.MeshLambertMaterial({ color: l.base, map: tex }),
-  ]);
+  // Towers lean to curtain wall; low lots to brick and brownstone.
+  const pick = (l.id * 2654435761) >>> 0;
+  l.style =
+    l.h > 70 && pick % 3
+      ? 2
+      : l.h > 40
+        ? [1, 3, 2, 1][pick % 4]
+        : [0, 0, 3, 4, 1][pick % 5];
+  const tints = look.styles[l.style].tints;
+  l.base = tints[(pick >>> 4) % tints.length];
+  l.m = new T.Mesh(g, materials(l, l.base));
   l.m.userData.id = l.id;
   l.m.castShadow = l.m.receiveShadow = true;
   scene.add(l.m);
   byId.set(l.id, l);
   if (changes.has(l.id)) apply(changes.get(l.id));
+}
+function materials(l, color) {
+  return [look.roofMaterial(0xa9a6a2), look.wall(l.style, color)];
 }
 function removeLot(l) {
   byId.delete(l.id);
@@ -260,7 +241,7 @@ function apply(row) {
     const mesh = i
       ? new T.Mesh(
           l.m.geometry,
-          l.m.material.map((m) => m.clone()),
+          materials(l, t.color),
         )
       : l.m;
     mesh.scale.set(t.scale, t.height / l.h, t.scale);

@@ -34,6 +34,10 @@ export function streets(scene, roads, sun, renderer, car) {
     }),
   );
   scene.add(sky);
+  // Glass and metal reflect the same sunset sky.
+  const reflection = new T.Scene();
+  reflection.add(new T.Mesh(sky.geometry, sky.material));
+  scene.environment = new T.PMREMGenerator(renderer).fromScene(reflection).texture;
   const obj = new T.Object3D(),
     color = new T.Color();
   function pool(geometry, capacity) {
@@ -68,7 +72,7 @@ export function streets(scene, roads, sun, renderer, car) {
     props = pool(new T.BoxGeometry(), 8000),
     leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
   const paths = [];
-  for (const [name, pts] of roads)
+  for (const [name, pts, width] of roads)
     for (let j = 1; j < pts.length; j++) {
       const [x, z] = pts[j - 1],
         [u, v] = pts[j],
@@ -77,7 +81,7 @@ export function streets(scene, roads, sun, renderer, car) {
       const a = (u - x) / len,
         b = (v - z) / len,
         h = Math.atan2(a, b),
-        w = /AVE|BROADWAY|23 ST/.test(name) ? 8 : 5;
+        w = (width || (/AVE|BROADWAY|23 ST/.test(name) ? 17 : 9.1)) / 2;
       const point = (s, l) => [x + a * s + b * l, z + b * s - a * l];
       const id = paths.length;
       paths.push({ x, z, u, v, len, h, w, point, id });

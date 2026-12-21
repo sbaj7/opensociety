@@ -86,13 +86,13 @@ export function streamTiles({
   }
 
   function* unpack(data) {
-    for (const [name, path] of data.roads)
+    for (const [name, path, ...dims] of data.roads)
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1],
           b = path[i],
           id = key(a, b);
         if (fixedRoads.has(id) || point(a) === point(b)) continue;
-        yield [segments, id, [name, [a, b]]];
+        yield [segments, id, [name, [a, b], ...dims]];
       }
     for (const lot of data.lots)
       if (!fixedLots.has(lot.id)) yield [buildings, lot.id, lot];

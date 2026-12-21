@@ -78,25 +78,25 @@ function stains(ctx, w, h, rand, count, alpha) {
 // Glass reads the sky: a vertical gradient with a soft diagonal sheen.
 function pane(L, x, y, w, h, rand, lit, metal = 0.1) {
   const g = L.color.createLinearGradient(x, y, x + w * 0.4, y + h);
-  const top = 70 + rand() * 40;
+  const top = 105 + rand() * 45;
   g.addColorStop(0, gray(top));
-  g.addColorStop(0.55, gray(top * 0.55));
-  g.addColorStop(1, gray(top * 0.4));
+  g.addColorStop(0.55, gray(top * 0.7));
+  g.addColorStop(1, gray(top * 0.55));
   L.rect(x, y, w, h, "#000", 0.08, metal);
   L.color.fillStyle = g;
   L.color.fillRect(x, y, w, h);
-  if (rand() < 0.35) {
+  if (rand() < 0.22) {
     // Blinds or curtains drawn partway.
-    const drop = h * (0.2 + rand() * 0.6);
-    L.rect(x, y, w, drop, gray(150 + rand() * 60), 0.7, 0);
+    const drop = h * (0.15 + rand() * 0.45);
+    L.rect(x, y, w, drop, gray(115 + rand() * 40), 0.7, 0);
   }
   if (lit) {
-    const warm = ["#ffd79a", "#ffe8c2", "#ffc777", "#e8f0ff"][
+    const warm = ["#b88f55", "#c9a06a", "#a8783e", "#9aa4b4"][
       Math.floor(rand() * 4)
     ];
     L.glow.fillStyle = warm;
     L.glow.fillRect(x, y, w, h);
-    L.color.fillStyle = "rgba(255,235,200,.55)";
+    L.color.fillStyle = "rgba(255,225,180,.3)";
     L.color.fillRect(x, y, w, h);
   }
 }
@@ -231,11 +231,11 @@ function storefront(seed) {
         L.rect(x + 4 + s, 38, 5, 22, gray(s % 20 ? 230 : 150), 0.95);
     }
     const open = rand() < 0.75;
-    const lit = open ? ["#ffe3b0", "#fff3dc", "#ffd38c"][b % 3] : null;
+    const lit = open ? ["#8a6a42", "#9a8264", "#7a5a32"][b % 3] : null;
     L.rect(x + 6, 62, PX - 12, h - 66, gray(40), 0.1, 0.2, lit);
     const g = L.color.createLinearGradient(0, 62, 0, h);
-    g.addColorStop(0, open ? "rgba(255,240,215,.75)" : "rgba(80,90,100,.8)");
-    g.addColorStop(1, open ? "rgba(200,180,150,.5)" : "rgba(30,34,40,.9)");
+    g.addColorStop(0, open ? "rgba(190,170,140,.6)" : "rgba(80,90,100,.8)");
+    g.addColorStop(1, open ? "rgba(110,95,75,.6)" : "rgba(30,34,40,.9)");
     L.color.fillStyle = g;
     L.color.fillRect(x + 6, 62, PX - 12, h - 66);
     L.rect(x + PX - 40, 70, 28, h - 74, gray(55), 0.4, 0.6); // door
@@ -319,7 +319,7 @@ function asphalt(seed) {
   return L;
 }
 
-export function surfaces(renderer) {
+export function surfaces(renderer, asphaltMap) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const texture = (canvas, srgb = true) => {
     const t = new T.CanvasTexture(canvas);
@@ -343,7 +343,7 @@ export function surfaces(renderer) {
   const shop = bake(storefront(67)),
     top = bake(roof(71)),
     walk = bake(concrete(83)),
-    road = bake(asphalt(97));
+    road = asphaltMap ? { map: asphaltMap } : bake(asphalt(97));
 
   // Walls sample by world height so stacked tiers keep true 3.5 m floors.
   function wall(style, color) {
@@ -355,8 +355,8 @@ export function surfaces(renderer) {
       metalness: 1,
       emissive: 0xffffff,
       emissiveMap: s.glow,
-      emissiveIntensity: 0.85,
-      envMapIntensity: 0.55,
+      emissiveIntensity: 0.75,
+      envMapIntensity: 0.8,
     });
     m.map.repeat.set(1 / BAY, 1);
     m.onBeforeCompile = (shader) => {
@@ -476,7 +476,7 @@ float stripe(float d, float w) {
         )
         .replace(
           "#include <map_fragment>",
-          `vec3 surface = texture2D(map, vWXZ / 8.0).rgb;
+          `vec3 surface = texture2D(map, vWXZ / ${asphaltMap ? "12.0" : "8.0"}).rgb;
 float W = vSpec.x, Lg = vSpec.y, lanes = max(1.0, mod(vSpec.z, 16.0));
 float park = floor(vSpec.z / 16.0), oneWay = vSpec.w;
 float x = vLane.x, y = vLane.y;
