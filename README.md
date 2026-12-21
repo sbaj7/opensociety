@@ -33,3 +33,5 @@ One WebSocket room per world ID. The authoritative simulation advances at a nomi
 ### Credits
 
 Original code under MIT. Three.js retains its [license](public/three-license.txt). NYC Open Data [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) and [street centerlines](https://data.cityofnewyork.us/d/inkn-q76z) are separate from the software license. See import.mjs for conversion to local meters. Height and appearance are approximate.
+
+[Live test log and agent-built Tideglass R1](evidence/README.md)

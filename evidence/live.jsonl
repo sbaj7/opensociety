@@ -1,0 +1,10 @@
+{"time":"2026-12-21T22:39:10.393Z","event":"start","origin":"https://opensociety.sbaj7.workers.dev","target":"tideglass"}
+{"time":"2026-12-21T22:39:10.571Z","event":"joined","client":0,"session":"514c8e11","absent":true}
+{"time":"2026-12-21T22:39:10.571Z","event":"joined","client":1,"session":"c1508a8d","absent":true}
+{"time":"2026-12-21T22:39:10.765Z","event":"observed both playing","client":1,"speeds":[1.1251918232095557,1.1251918232095557]}
+{"time":"2026-12-21T22:39:10.765Z","event":"observed both playing","client":0,"speeds":[1.1251918232095557,1.1251918232095557]}
+{"time":"2026-12-21T22:39:27.562Z","event":"hot load","client":0,"rev":1,"parts":84,"sha256":"91f3fe73e92a25c6b4a123457644e4c01b2aed8aa6126ba4bfd1288e07eb4ddf"}
+{"time":"2026-12-21T22:39:27.562Z","event":"hot load","client":1,"rev":1,"parts":84,"sha256":"91f3fe73e92a25c6b4a123457644e4c01b2aed8aa6126ba4bfd1288e07eb4ddf"}
+{"time":"2026-12-21T22:39:28.970Z","event":"observed both driving","client":0,"ticks":368,"players":[{"session":"514c8e11","module":"tideglass","x":92.46623554138947,"z":-161.67438981140708,"heading":3.498519978645145,"speed":10.688470681778073},{"session":"c1508a8d","module":"tideglass","x":89.0829196536677,"z":-163.35736595928583,"heading":1.8614800213548557,"speed":10.688470681778073}]}
+{"time":"2026-12-21T22:39:28.971Z","event":"observed both driving","client":1,"ticks":368,"players":[{"session":"514c8e11","module":"tideglass","x":92.46623554138947,"z":-161.67438981140708,"heading":3.498519978645145,"speed":10.688470681778073},{"session":"c1508a8d","module":"tideglass","x":89.0829196536677,"z":-163.35736595928583,"heading":1.8614800213548557,"speed":10.688470681778073}]}
+{"time":"2026-12-21T22:39:28.971Z","event":"pass","reconnects":0}
