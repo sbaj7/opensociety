@@ -296,10 +296,12 @@ export class Room {
         this.leave(s);
         continue;
       }
+      const input = now - c.last > 700 ? [0, 0, true] : c.input;
+      c.player.braking = input[2] || input[0] * c.player.speed < 0;
       if (c.manual) continue;
       advance(
         c.player,
-        now - c.last > 700 ? [0, 0, true] : c.input,
+        input,
         this.latest,
         this.modules.get(c.player.module)?.run,
       );

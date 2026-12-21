@@ -7,7 +7,7 @@ import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=b1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=b1";
+import { connect } from "./online.js?v=lights1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -152,7 +152,7 @@ part(0, 1.38, 0.14, 1.71, 0.09, 1.88, 0xff4028);
 part(0, 0.72, 2.24, 1.94, 0.3, 0.06, 0x180f20);
 part(0, 0.68, 2.28, 0.42, 0.17, 0.03, 0xffbd48);
 for (let x of [-1, 1]) {
-  part(x * 0.66, 0.76, 2.28, 0.55, 0.1, 0.05, 0xff1239);
+  part(x * 0.66, 0.76, 2.28, 0.55, 0.1, 0.05, 0xff1239).userData.brakeLight = true;
   for (let z of [-1.4, 1.4]) {
     let w = new T.Mesh(
       new T.CylinderGeometry(0.37, 0.37, 0.27, 20),

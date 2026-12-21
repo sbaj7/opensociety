@@ -1,4 +1,4 @@
-import { catalog } from "./catalog.js?v=5557d19";
+import { catalog, brakeLights } from "./catalog.js?v=lights1";
 export function connect({ elevation, exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,
@@ -51,6 +51,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
         if (b.id === id) {
           pose = b;
           models.display(car, b.module);
+          brakeLights(car, b.braking);
 
           continue;
         }
@@ -68,6 +69,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
           peers.set(b.id, { mesh });
         }
         models.display(peers.get(b.id).mesh, b.module);
+        brakeLights(peers.get(b.id).mesh, b.braking);
         peers.get(b.id).target = b;
       }
     };

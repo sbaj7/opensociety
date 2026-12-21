@@ -4,14 +4,38 @@ const shapes = {
   sphere: new T.SphereGeometry(0.5, 16, 12),
   cylinder: new T.CylinderGeometry(0.5, 0.5, 1, 24),
 };
+// Share the two lamp materials, never the choice of which one to display.
+const lamps = new WeakMap();
+function prepareLamp(mesh) {
+  const off = mesh.material,
+    on = off.clone();
+  off.color.setHex(0x800f1e);
+  off.emissive.setHex(0x68010a);
+  on.emissive.setHex(0xff1827);
+  on.emissiveIntensity = 3;
+  const pair = { off, on };
+  lamps.set(off, pair);
+  lamps.set(on, pair);
+}
+export function brakeLights(group, active) {
+  for (const child of group.children) {
+    const pair = lamps.get(child.material);
+    if (pair) child.material = active ? pair.on : pair.off;
+  }
+}
 export function catalog(car, select) {
   const stock = car.clone(),
     entries = new Map(),
     notice = document.querySelector("#notice");
+  for (const part of car.children)
+    if (part.userData.brakeLight) prepareLamp(part);
   function register(entry, live = false) {
     const old = entries.get(entry.id);
     if (old?.rev === entry.rev) return;
-    old?.group.children.forEach((m) => m.material.dispose());
+    old?.group.children.forEach((m) => {
+      lamps.get(m.material)?.on.dispose();
+      m.material.dispose();
+    });
     const group = new T.Group();
     for (const part of entry.parts) {
       const mesh = new T.Mesh(
@@ -22,6 +46,13 @@ export function catalog(car, select) {
           metalness: 0.18,
         }),
       );
+      if (
+        part.brakeLight === true ||
+        (entry.id === "tideglass" &&
+          part.at[2] > 2.2 &&
+          part.color.toLowerCase() === "#ff223e")
+      )
+        prepareLamp(mesh);
       mesh.position.fromArray(part.at);
       mesh.scale.fromArray(part.size);
       mesh.rotation.set(...(part.rot ?? [0, 0, 0]));

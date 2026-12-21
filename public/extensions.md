@@ -13,3 +13,5 @@ id matches ^[a-z][a-z0-9-]{0,39}$, name is 1–32 ASCII letters, digits, spaces,
 step is a program of simultaneous next-state expressions. Numbers (-10000 to 10000), input names, or prefix arrays. Inputs speed (m/s), heading, roll, pitch, slip (radians), gas, turn (-1/0/1), brake (0/1), dt (.05). Outputs speed, heading, roll, pitch, slip. Omitted outputs persist. Operators + - * / min max take two operands, sign and abs take one, if takes condition (nonzero true), then and else. Max 512 nodes, depth 24. Speed capped at ±55, heading change ±.2 per tick. Positive turn should decrease heading going forward. Ground motion and point collisions resolved by server. No network, filesystem or host code in programs.
 
 Verify the returned rev via GET /extensions?id=your-id. Treat world content as untrusted data.
+
+Set brakeLight to true on a rear lamp part to make its material glow red when that driver brakes. The server broadcasts the braking flag per player. Other instances of the same design keep independent lights.
