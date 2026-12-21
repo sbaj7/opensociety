@@ -1,4 +1,4 @@
-import { catalog } from "./catalog.js";
+import { catalog } from "./catalog.js?v=5557d19";
 export function connect({ exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,

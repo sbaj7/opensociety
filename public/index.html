@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>opensociety · New York</title>
-    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/style.css?v=5557d19" />
   </head>
   <body>
     <main>
@@ -46,7 +46,7 @@
       <div id="message" role="status" hidden></div>
     </main>
     <script type="module">
-      import("/game.js").catch((e) => {
+      import("/game.js?v=5557d19").catch((e) => {
         console.error(e);
         const m = document.getElementById("message");
         m.hidden = false;

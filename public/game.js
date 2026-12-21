@@ -1,8 +1,8 @@
-import { streamTiles } from "./tiles.js";
-import { installations } from "./frames.js";
-import { streets } from "./street.js";
+import { streamTiles } from "./tiles.js?v=5557d19";
+import { installations } from "./frames.js?v=5557d19";
+import { streets } from "./street.js?v=5557d19";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js";
+import { connect } from "./online.js?v=5557d19";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -172,7 +172,7 @@ const focus = new T.Vector3(),
 $("create").onclick = () => {
   keys = {};
   const { x, z } = build ? focus : car.position;
-  const url = "/connect.html?x=" + x.toFixed(1) + "&z=" + z.toFixed(1);
+  const url = "/connect.html?v=5557d19&x=" + x.toFixed(1) + "&z=" + z.toFixed(1);
   if (iframe.getAttribute("src") !== url) iframe.src = url;
   brief.showModal();
 };
