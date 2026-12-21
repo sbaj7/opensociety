@@ -2,6 +2,7 @@ import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
 import { block } from "./block.js?v=b2";
+import { flatiron, LOT } from "./flatiron.js?v=b3";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=b1";
@@ -80,6 +81,13 @@ function removeRoad({ group, road }) {
 }
 for (const road of roads) addRoad(road, true);
 const byId = new Map();
+// The detailed landmark stands until a shared edit rebuilds its lot.
+const tower = flatiron(r);
+scene.add(tower);
+function landmark(l) {
+  tower.visible = !l.tiers?.length && (l.height ?? l.h) === l.h;
+  l.m.visible = !tower.visible;
+}
 const changes = new Map();
 function addLot(l, seed = false) {
   if (!seed) lots.push(l);
@@ -102,6 +110,7 @@ function addLot(l, seed = false) {
   l.m.castShadow = l.m.receiveShadow = true;
   scene.add(l.m);
   byId.set(l.id, l);
+  if (l.id === LOT) landmark(l);
   if (changes.has(l.id)) apply(changes.get(l.id));
 }
 function materials(l, color) {
@@ -266,6 +275,7 @@ function apply(row) {
     }
     base += t.height;
   }
+  if (l.id === LOT) landmark(l);
 }
 const session = connect({
   elevation: home.elevation,
