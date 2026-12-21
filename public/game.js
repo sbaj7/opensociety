@@ -1,3 +1,4 @@
+import { bindAgentCopy } from "./agent-copy.js";
 import { asphalt } from "./asphalt.js";
 import { streamTiles } from "./tiles.js?v=5557d19";
 import { installations } from "./frames.js?v=5557d19";
@@ -173,27 +174,8 @@ let chase = world.spawn[2],
   drag,
   zoom = 320;
 car.position.set(world.spawn[0], 0, world.spawn[1]);
-const focus = new T.Vector3(),
-  brief = $("brief"),
-  iframe = brief.querySelector("iframe");
-$("create").onclick = () => {
-  keys = {};
-  const { x, z } = build ? focus : car.position;
-  const url =
-    "/connect.html?v=5557d19&x=" + x.toFixed(1) + "&z=" + z.toFixed(1);
-  if (iframe.getAttribute("src") !== url) iframe.src = url;
-  brief.showModal();
-};
-$("close").onclick = () => brief.close();
-brief.onclose = () => document.activeElement?.blur();
-window.addEventListener("message", (e) => {
-  if (
-    e.origin === location.origin &&
-    e.source === iframe.contentWindow &&
-    e.data === "closeBrief"
-  )
-    brief.close();
-});
+const focus = new T.Vector3();
+bindAgentCopy($("create"), $("message"), () => (build ? focus : car.position));
 $("reset").onclick = () => {
   if (build) toggle();
   session.reset();
@@ -204,7 +186,6 @@ $("action").onclick = () => {
   $("action").blur();
 };
 onkeydown = (e) => {
-  if (brief.open) return;
   const key = e.key.toLowerCase();
   if (key === "escape" && build) toggle();
   if (key === "e" && !e.repeat && !$("action").hidden) session.action();
@@ -312,9 +293,9 @@ function frame() {
     t = k("d", "arrowright") - k("a", "arrowleft");
   const body = session.step(
     dt,
-    build || brief.open ? 0 : s,
-    build || brief.open ? 0 : t,
-    build || brief.open || keys[" "],
+    build ? 0 : s,
+    build ? 0 : t,
+    build || keys[" "],
   );
   if (body) {
     v = body.speed;

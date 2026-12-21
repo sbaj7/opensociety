@@ -294,3 +294,13 @@ em {
     top: 76px;
   }
 }
+
+@media (max-width: 395px) {
+  nav {
+    top: 56px;
+  }
+  #tools,
+  #action {
+    top: 102px;
+  }
+}

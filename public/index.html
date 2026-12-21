@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>opensociety · New York</title>
-    <link rel="stylesheet" href="/style.css?v=5557d19" />
+    <link rel="stylesheet" href="/style.css?v=agentcopy1" />
   </head>
   <body>
     <main>
@@ -17,12 +17,9 @@
       </header>
       <nav>
         <button id="reset">Reset</button><button id="mode">Explore</button
-        ><button class="primary" id="create">Create</button>
+        ><button class="primary" id="create">Copy for my agent</button>
       </nav>
-      <dialog id="brief">
-        <button id="close" aria-label="Close">×</button
-        ><iframe title="Describe your creation"></iframe>
-      </dialog>
+
       <button id="notice" hidden></button>
       <button id="action" hidden></button>
       <div id="tools" hidden>
@@ -46,7 +43,7 @@
       <div id="message" role="status" hidden></div>
     </main>
     <script type="module">
-      import("/game.js?v=asphalt1").catch((e) => {
+      import("/game.js?v=agentcopy1").catch((e) => {
         console.error(e);
         const m = document.getElementById("message");
         m.hidden = false;
