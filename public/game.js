@@ -1,7 +1,7 @@
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
-import { block } from "./block.js?v=b1";
+import { block } from "./block.js?v=b2";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=b1";

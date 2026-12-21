@@ -39,19 +39,32 @@ function clip(ring) {
   }
   return ring;
 }
-// Drop vertices that deviate less than 3 cm.
+// Douglas-Peucker, 3 cm tolerance, on a closed ring split at its far point.
+function thin(pts) {
+  const [a, b] = [pts[0], pts.at(-1)],
+    len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9;
+  let far = 0,
+    at = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i],
+      d =
+        Math.abs(
+          (b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1]),
+        ) / len;
+    if (d > far) [far, at] = [d, i];
+  }
+  if (far < 0.03) return [a, b];
+  return [...thin(pts.slice(0, at + 1)), ...thin(pts.slice(at)).slice(1)];
+}
 function simplify(ring) {
-  return ring.filter((p, i) => {
-    const a = ring.at(i - 1),
-      b = ring[(i + 1) % ring.length],
-      len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len < 1e-6) return false;
-    return (
-      Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) /
-        len >
-      0.03
-    );
-  });
+  if (ring.length < 4) return ring;
+  const d = (p) => Math.hypot(p[0] - ring[0][0], p[1] - ring[0][1]),
+    k = ring.reduce((m, p, i) => (d(p) > d(ring[m]) ? i : m), 0);
+  if (!k) return [];
+  return [
+    ...thin(ring.slice(0, k + 1)).slice(0, -1),
+    ...thin([...ring.slice(k), ring[0]]).slice(0, -1),
+  ];
 }
 const round = (r) => r.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]);
 async function layer(id) {
@@ -79,6 +92,60 @@ const [road, walk, plaza, median, park, trees] = await Promise.all([
   ),
 ]);
 const [x0, z0, x1, z1] = REGION;
+const area = (r) =>
+  Math.abs(r.reduce((s, p, i) => s + r.at(i - 1)[0] * p[1] - p[0] * r.at(i - 1)[1], 0)) / 2;
+// The survey counts street-level plazas as sidewalk. Their long straight edge
+// is the original curb line: keep only the sidewalk on its far side.
+const within = ([x, z], rings) =>
+  rings.reduce(
+    (hit, r) =>
+      r.reduce((h, [u, w], i) => {
+        const [a, b] = r.at(i - 1);
+        return b > z !== w > z && x < ((u - a) * (z - b)) / (w - b) + a ? !h : h;
+      }, hit),
+    false,
+  );
+for (const [ring] of plaza) {
+  let best = 0,
+    a,
+    b;
+  ring.forEach((q, i) => {
+    const p = ring.at(i - 1),
+      len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (len > best) [best, a, b] = [len, p, q];
+  });
+  const side = (p) =>
+      (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]),
+    centre = [0, 1].map((k) => ring.reduce((s, p) => s + p[k], 0) / ring.length),
+    sign = Math.sign(side(centre));
+  for (let i = walk.length - 1; i >= 0; i--) {
+    if (!within(centre, walk[i])) continue;
+    if (Math.abs(area(walk[i][0]) - area(ring)) < 5) {
+      walk.splice(i, 1);
+      continue;
+    }
+    walk[i] = walk[i]
+      .map((r) => {
+        const out = [];
+        r.forEach((q, k) => {
+          const p = r.at(k - 1),
+            s = side(p) * sign,
+            t = side(q) * sign;
+          if (s > 0 !== t > 0) {
+            const f = s / (s - t);
+            out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+          }
+          if (t <= 0) out.push(q);
+        });
+        return round(out);
+      })
+      .filter((r) => r.length > 2);
+  }
+}
+// A hole can never outgrow its outline; catches bad simplification.
+for (const [outer, ...holes] of [...road, ...walk, ...plaza, ...median, ...park])
+  if (holes.reduce((s, h) => s + area(h), 0) > area(outer))
+    throw Error("hole larger than outline");
 const data = {
   region: REGION,
   road,

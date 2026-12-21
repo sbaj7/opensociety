@@ -1,10 +1,11 @@
 import * as T from "./three.module.min.js";
+import { markings } from "./markings.js?v=b2";
 // The spawn block (5 Ave / Broadway, 22-25 St) from surveyed city geometry.
 // Data: runtime/block.mjs. Everything here is scenery, never shared state.
 export const CURB = 0.13;
 
 export async function block(scene, look, asphaltMap) {
-  const data = await (await fetch("/block.json?v=1")).json(),
+  const data = await (await fetch("/block.json?v=3")).json(),
     [x0, z0, x1, z1] = data.region,
     group = new T.Group();
   scene.add(group);
@@ -41,7 +42,7 @@ export async function block(scene, look, asphaltMap) {
     return new T.MeshLambertMaterial({
       ...options,
       polygonOffset: true,
-      polygonOffsetFactor: -5 - rank,
+      polygonOffsetFactor: -1,
       polygonOffsetUnits: -10 - rank * 8,
     });
   }
@@ -67,7 +68,7 @@ export async function block(scene, look, asphaltMap) {
   const lift = (material, rank) =>
     Object.assign(material, {
       polygonOffset: true,
-      polygonOffsetFactor: -5 - rank,
+      polygonOffsetFactor: -1,
       polygonOffsetUnits: -10 - rank * 8,
     });
   sheet(
@@ -83,8 +84,20 @@ export async function block(scene, look, asphaltMap) {
   });
   sheet(data.plaza, 0.03, gravel);
   sheet(data.median, 0.031, gravel);
-  sheet(data.park, CURB, new T.MeshLambertMaterial({ color: 0x5b6b3a }));
-  sheet(data.walk, CURB + 0.01, look.ground(0xc9c3ba));
+  // Worth Square is paved; Madison Square is lawn under the surveyed paths.
+  const [worth, ...lawns] = data.park;
+  sheet([worth], CURB, lift(look.ground(0xb5aea4), 6));
+  sheet(lawns, CURB, material(6, { color: 0x4c5f30 }));
+  sheet(data.walk, CURB + 0.01, lift(look.ground(0xc9c3ba), 7));
+
+  markings(group, (rank, painted, map) =>
+    material(
+      rank,
+      painted
+        ? { map: asphaltMap, vertexColors: true }
+        : { map, transparent: true, depthWrite: false },
+    ),
+  );
 
   // Granite curb faces around every raised edge.
   const pos = [],
