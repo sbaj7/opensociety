@@ -2,10 +2,10 @@ import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
 import { streamTiles } from "./tiles.js?v=w1";
-import { installations } from "./frames.js?v=5557d19";
+import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=w1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=5557d19";
+import { connect } from "./online.js?v=rules1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -123,7 +123,11 @@ const stream = streamTiles({
     removeLot,
     removeRoad,
   }),
-  exhibits = installations(scene);
+  exhibits = installations(
+    scene,
+    (id) => session.join(id),
+    (key) => session.key(key),
+  );
 const car = new T.Group();
 scene.add(car);
 function part(...a) {
@@ -168,8 +172,16 @@ $("action").onclick = () => {
 };
 onkeydown = (e) => {
   const key = e.key.toLowerCase();
-  if (key === "escape" && build) toggle();
-  if (key === "e" && !e.repeat && !$("action").hidden) session.action();
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  if (key === "escape" && !e.repeat) {
+    if (build) toggle();
+    if (exhibits.joined()) session.join(null);
+    return;
+  }
+  if (!build && !e.repeat) {
+    if (key === "e" && !$("action").hidden) session.action();
+    else if (exhibits.accepts(key)) session.key(key);
+  }
   if (key.startsWith("arrow") || key === " ") e.preventDefault();
   keys[key] = true;
 };
@@ -238,12 +250,7 @@ function apply(row) {
   let base = 0;
   const center = l.m.geometry.boundingBox.getCenter(new T.Vector3());
   for (const [i, t] of levels.entries()) {
-    const mesh = i
-      ? new T.Mesh(
-          l.m.geometry,
-          materials(l, t.color),
-        )
-      : l.m;
+    const mesh = i ? new T.Mesh(l.m.geometry, materials(l, t.color)) : l.m;
     mesh.scale.set(t.scale, t.height / l.h, t.scale);
     mesh.position.set(center.x * (1 - t.scale), base, center.z * (1 - t.scale));
     mesh.userData.id = l.id;
@@ -282,6 +289,8 @@ function frame() {
     v = body.speed;
     yaw = body.heading;
     const f = 1 - Math.exp(-dt * 22);
+    car.visible = !body.hidden;
+    pos.y += ((body.y ?? 0) - pos.y) * f;
     pos.x += (body.x - pos.x) * f;
     pos.z += (body.z - pos.z) * f;
     car.rotation.set(body.pitch, yaw, body.roll, "YXZ");
@@ -302,18 +311,19 @@ function frame() {
     cam.position.set(focus.x, zoom, focus.z + zoom * 0.24);
     cam.lookAt(focus);
   } else {
-    cam.position.set(pos.x - dx * 8, 3.4, pos.z - dz * 8);
-    cam.lookAt(pos.x + dx * 5, 1.55, pos.z + dz * 5);
+    cam.position.set(pos.x - dx * 8, pos.y + 3.4, pos.z - dz * 8);
+    cam.lookAt(pos.x + dx * 5, pos.y + 1.55, pos.z + dz * 5);
   }
   ground.position.set(target.x, -0.2, target.z);
   stream(target.x, target.z);
   ambience(target, build);
   exhibits.update(dt, pos, build);
-  for (const { mesh } of session.peers.values()) {
+  for (const { mesh, target: peer } of session.peers.values()) {
     const x = mesh.position.x - pos.x,
       z = mesh.position.z - pos.z,
       along = x * dx + z * dz;
     mesh.visible =
+      !peer.hidden &&
       Math.hypot(x, z) > 3.9 &&
       (build || along > 0 || along < -10 || Math.abs(x * dz - z * dx) > 2);
   }

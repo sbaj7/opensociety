@@ -1,3 +1,4 @@
+import { validKey, leaveRule } from "./rules.js";
 import { Programs } from "./worlds.js";
 import { compile } from "./program.js";
 import { advance, spawn, lots } from "./simulation.js";
@@ -148,6 +149,7 @@ export class Room {
     if (req.method === "GET" && pathname === "/health")
       return reply({
         extensionRevision: this.version,
+        rulesVersion: 1,
         programRevision: this.programs.rev,
         lots: lots.size,
         revision: this.rev,
@@ -243,7 +245,23 @@ export class Room {
       return;
     }
     try {
-      const { gas, turn, brake, reset, select, action } = JSON.parse(msg);
+      const { gas, turn, brake, reset, select, action, join, key } =
+        JSON.parse(msg);
+      if (join !== undefined) {
+        this.programs.join(c, join);
+        return;
+      }
+      if (key !== undefined) {
+        if (
+          c.rule &&
+          validKey(key) &&
+          this.programs.items
+            .get(c.rule)
+            ?.controls?.some((control) => control.key === key)
+        )
+          c.key = key;
+        return;
+      }
       if (action === true) {
         c.action = true;
         return;
@@ -261,7 +279,10 @@ export class Room {
         typeof brake !== "boolean"
       )
         return;
-      if (reset) Object.assign(c.player, spawn());
+      if (reset) {
+        leaveRule(c);
+        Object.assign(c.player, spawn());
+      }
       c.input = [gas, turn, brake];
       c.last = Date.now();
     } catch {}
@@ -275,6 +296,7 @@ export class Room {
         this.leave(s);
         continue;
       }
+      if (c.manual) continue;
       advance(
         c.player,
         now - c.last > 700 ? [0, 0, true] : c.input,

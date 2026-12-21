@@ -7,7 +7,7 @@ export async function sandbox(wasmModule) {
   const Q = await newQuickJSWASMModuleFromVariant(
     wasmModule ? newVariant(variant, { wasmModule }) : variant,
   );
-  return (source, input) => {
+  return (source, input, rule = false) => {
     const rt = Q.newRuntime();
     rt.setMemoryLimit(2 * 1024 * 1024);
     rt.setMaxStackSize(96 * 1024);
@@ -19,9 +19,9 @@ export async function sandbox(wasmModule) {
       const result = ctx.evalCode(
         '"use strict"; JSON.stringify((' +
           source +
-          "\n)(" +
-          JSON.stringify(input) +
-          "))",
+          "\n)(JSON.parse(" +
+          JSON.stringify(JSON.stringify(input)) +
+          ")))",
         "world.js",
         { type: "global" },
       );
@@ -33,7 +33,8 @@ export async function sandbox(wasmModule) {
       try {
         if (ctx.typeof(handle) !== "string") throw Error("Expected JSON");
         const raw = ctx.getString(handle);
-        if (raw.length > 12288) throw Error("Output too large");
+        if (raw.length > (rule ? 32768 : 12288))
+          throw Error("Output too large");
         return JSON.parse(raw);
       } finally {
         handle.dispose();

@@ -61,3 +61,17 @@ One WebSocket room per world ID. The authoritative simulation advances at a nomi
 Original code under MIT. Three.js retains its [license](public/three-license.txt). NYC Open Data [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) and [street centerlines](https://data.cityofnewyork.us/d/inkn-q76z) are separate from the software license. See import.mjs for conversion to local meters. Height and appearance are approximate.
 
 [Live test log and agent-built Tideglass R1](evidence/README.md)
+
+### Rewrite a running game
+
+Open [the shared world](https://opensociety.opencivilization.workers.dev/) and choose **Copy for my agent**. Paste into your coding agent, then describe the change. Read [the live protocol](public/world.md) for server-side JavaScript, input, physics overrides and state. The browser supports joining and leaving rules. The Unreal client still needs equivalent UI.
+
+See [Moving Finish](examples/moving-finish.mjs) for a complete race. The driver can keep racing while another agent changes the course. Only opt-in participants receive player effects. Each game owns its state. Player IDs last for one connection.
+
+Publish ordinary JSON over HTTP or save a definition with a relative sourceFile pointing at a JavaScript function expression. To push changes on save, run the following against your own room. Every save in watch mode publishes publicly on the chosen origin.
+
+    node scripts/publish-rule.mjs http://127.0.0.1:8080 game.json --watch
+
+The two-client [integration proof](scripts/live-rules-proof.mjs) publishes and then disables relay-proof in the target room. For a disposable test use DB_PATH=:memory: npm start in one terminal and the following in another.
+
+    node scripts/live-rules-proof.mjs http://127.0.0.1:8080

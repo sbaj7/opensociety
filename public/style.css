@@ -116,8 +116,9 @@ button:disabled {
 #tools {
   top: calc(var(--pad) + 72px);
 }
-#action,
+#playbar,
 #message {
+  width: max-content;
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
@@ -127,7 +128,7 @@ button:disabled {
   padding: 13px 18px;
   text-align: center;
 }
-#action {
+#playbar {
   top: calc(var(--pad) + 72px);
   max-width: 52vw;
   white-space: normal;
@@ -217,7 +218,7 @@ em {
 }
 #touch,
 .building footer,
-.building #action {
+.building #playbar {
   display: none;
 }
 #touch {
@@ -252,7 +253,7 @@ em {
   }
 }
 @media (max-width: 900px) {
-  #action {
+  #playbar {
     top: calc(var(--pad) + 125px);
     max-width: 90vw;
     width: max-content;
@@ -290,7 +291,7 @@ em {
     bottom: 34%;
     font-size: 12px;
   }
-  #action {
+  #playbar {
     top: 76px;
   }
 }
@@ -300,7 +301,77 @@ em {
     top: 56px;
   }
   #tools,
-  #action {
+  #playbar {
     top: 102px;
+  }
+}
+
+#playbar {
+  max-height: 36dvh;
+  overflow: auto;
+  padding: 7px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#playbar button {
+  font-size: inherit;
+  padding: 8px 12px;
+  touch-action: manipulation;
+}
+#games > div {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px;
+  text-align: left;
+}
+#games > div + div {
+  margin-top: 6px;
+  padding-top: 9px;
+  border-top: 1px solid var(--edge);
+}
+#games span {
+  min-width: 0;
+}
+#games small {
+  font-size: 12px;
+  letter-spacing: normal;
+  color: white;
+  margin-top: 2px;
+}
+#games button {
+  background: var(--mint);
+  color: #10141c;
+  font-weight: 750;
+}
+#games:not([hidden]) ~ #action {
+  margin-top: 7px;
+}
+#action {
+  color: var(--mint);
+}
+#games[hidden] + #action {
+  background: none;
+  border: 0;
+}
+#controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+  margin-top: 6px;
+}
+#controls kbd {
+  color: var(--mint);
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  #playbar {
+    font-size: 12px;
+    max-height: 33dvh;
+  }
+  #playbar button {
+    padding: 9px;
   }
 }

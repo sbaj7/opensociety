@@ -63,7 +63,7 @@ export function connect({ exhibits, scene, car, apply, status, endpoint }) {
             0.85,
             0.55,
           );
-          mesh.position.set(b.x, 0, b.z);
+          mesh.position.set(b.x, b.y ?? 0, b.z);
           scene.add(mesh);
           peers.set(b.id, { mesh });
         }
@@ -86,6 +86,12 @@ export function connect({ exhibits, scene, car, apply, status, endpoint }) {
   }
   return {
     peers,
+    join: (join) => {
+      if (ws.readyState === 1) ws.send(JSON.stringify({ join }));
+    },
+    key: (key) => {
+      if (ws.readyState === 1) ws.send(JSON.stringify({ key }));
+    },
     action: () => {
       if (ws.readyState === 1) ws.send(JSON.stringify({ action: true }));
     },
@@ -94,6 +100,7 @@ export function connect({ exhibits, scene, car, apply, status, endpoint }) {
       send(gas, turn, brake);
       const f = 1 - Math.exp(-dt * 18);
       for (const { mesh, target: b } of peers.values()) {
+        mesh.position.y += ((b.y ?? 0) - mesh.position.y) * f;
         mesh.position.x += (b.x - mesh.position.x) * f;
         mesh.position.z += (b.z - mesh.position.z) * f;
         mesh.rotation.set(b.pitch, b.heading, b.roll, "YXZ");
