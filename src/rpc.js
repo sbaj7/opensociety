@@ -45,7 +45,7 @@ const tools = [
     },
   },
 ];
-export function rpc(room, { id, method, params }) {
+export async function rpc(room, { id, method, params }) {
   const reply = (result) => Response.json({ jsonrpc: "2.0", id, result });
   const err = (code, message) =>
     Response.json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
@@ -77,16 +77,16 @@ export function rpc(room, { id, method, params }) {
     });
 
   if (name === "changes_since")
-    return content(room.since(Number(a.after) || 0));
+    return content(await room.since(Number(a.after) || 0));
   const parcel = lots.get(a.lot);
   if (!parcel) return content("Unknown lot", true);
   if (name === "inspect_lot")
     return content({
       parcel,
       current: room.latest.get(a.lot) || { rev: 0, height: parcel.h },
-      revisions: room.history(a.lot),
+      revisions: await room.history(a.lot),
     });
   if (name !== "build") return err(-32602, "Unknown tool");
-  const row = room.build(a);
+  const row = await room.build(a);
   return content(row, !!row.error);
 }

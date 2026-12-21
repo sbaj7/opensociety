@@ -1,0 +1,25 @@
+services:
+  db:
+    image: opensociety-db:17
+    build:
+      context: ../deploy
+      dockerfile: postgis.Dockerfile
+    environment:
+      POSTGRES_USER: opensociety
+      POSTGRES_DB: opensociety
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for local development}
+    ports:
+      - "127.0.0.1:${PGPORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - .:/work/storage:ro
+      - ../public/city.json:/work/public/city.json:ro
+      - ../src/genesis.json:/work/src/genesis.json:ro
+    working_dir: /work
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U opensociety -d opensociety -h localhost"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+volumes:
+  pgdata:

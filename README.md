@@ -1,6 +1,32 @@
 # opensociety
 
-[Play online](https://opensociety.sbaj7.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
+[Legacy web preview](https://opensociety.sbaj7.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
+
+## Native development
+
+[Unreal Engine 5.5 client](native/Unreal/README.md) · [Dedicated server](dedicated/README.md) · [PostGIS](storage/README.md) · [Agent SDK](sdk/index.mjs) · [World programs](public/world.md) · [Asset packaging](assets/README.md)
+
+The native project is C++ source. It still needs an Unreal build and an in-engine test. The independent authoritative host runs on Node 24.2+ and serves WebSocket snapshots, optional LAN UDP control inputs and PostGIS tiles. The Unreal client currently uses the reliable WebSocket transport. The Unreal Server target alone does not provide the authoritative room.
+
+Three ways to run the same simulation:
+
+| Mode | Start | State |
+|---|---|---|
+| Dedicated local | `npm ci && npm run dedicated` | SQLite, bundled base map |
+| Dedicated spatial | Bootstrap [PostGIS](storage/README.md), set libpq environment or DATABASE_URL, run `npm run spatial` | PostgreSQL buildings and edits, local SQLite program versions and checkpoints |
+| Cloudflare | `npx wrangler deploy` in your own account | Durable Object SQLite and exported base tiles, no UDP |
+
+For the spatial server launch the native project with `-WorldOrigin=http://127.0.0.1:8090`. Use the incremental import in storage/README.md for expanded NYC coverage. The 256 m native tiles and collision data in this repository were exported from that expanded database via `node runtime/export.mjs`. Cloudflare and a local PostGIS instance are distinct worlds. No continuous replication joins their databases. The pilot is not load-tested. Keep UDP on a trusted network. Building history persists independently of actor positions.
+
+### Bring a coding agent
+
+Give an agent the origin and a brief. For example:
+
+> Read https://opensociety.sbaj7.workers.dev/world.md and design a multiplayer instrument installation next to spawn. Implement its own rules, reactive geometry and shared score. Use an unused ID, publish via HTTP, and verify the revision and output with two connected clients.
+
+Scripts run in a restricted server-side QuickJS interpreter at 10 Hz near players. Only the native protocol supports interactive installation frames. Geometry is currently assembled from primitives. GLB and USDA packing is offline, with no runtime import yet. Before running tests against PostGIS use an isolated development database. `npm run test:spatial` exercises a transaction and rolls it back.
+
+## Existing web preview
 
 A shared, editable multiplayer world. Flatiron in New York is the first district. Drive with WASD, brake with Space, or pick a roof in Build mode. Select a live build under the online count. Every player can use the same design independently.
 
@@ -10,7 +36,7 @@ Give a coding agent with HTTPS access this prompt, replacing the design brief wi
 
 > Read https://opensociety.sbaj7.workers.dev/extensions.md and make an original street racer. Design the geometry and its motion program yourself. Pick a fresh ID, publish to that origin over HTTP, and verify the saved revision. Tell me which name to select.
 
-The server broadcasts the design and its program to players already online. No special game plugin, credentials, restart or repository access required. You can also contribute engine changes by pull request. The hot loader accepts bounded arithmetic and primitive meshes, never arbitrary host code. Buildings have a separate revision stream. All writes are public and overwriteable. Check the current revision before editing.
+The server broadcasts the design and its program to players already online. No special game plugin, credentials, restart or repository access required. You can also contribute engine changes by pull request. Drivable forms accept bounded arithmetic and primitive meshes. Buildings have a separate revision stream. All writes are public and overwriteable. Check the current revision before editing.
 
 ### Run your own server
 

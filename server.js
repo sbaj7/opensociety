@@ -1,3 +1,4 @@
+import { sandbox } from "./src/sandbox.js";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
@@ -6,7 +7,10 @@ import { WebSocketServer } from "ws";
 import { Room } from "./src/room.js";
 const db = new DatabaseSync(process.env.DB_PATH || "world.sqlite");
 db.exec("PRAGMA journal_mode=WAL");
-const room = new Room((sql, ...args) => db.prepare(sql).all(...args));
+const room = new Room(
+  (sql, ...args) => db.prepare(sql).all(...args),
+  await sandbox(),
+);
 const files = new Set(readdirSync("public")),
   types = {
     ".js": "text/javascript",

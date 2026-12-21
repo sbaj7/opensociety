@@ -1,0 +1,8 @@
+{"event":"joined without program","at":"2026-12-21T22:48:49.235Z","client":0,"session":"1ab32221"}
+{"event":"joined without program","at":"2026-12-21T22:48:49.236Z","client":1,"session":"e8dc18df"}
+{"event":"received new geometry","at":"2026-12-21T22:48:53.757Z","client":0,"parts":37,"hud":"PULSE GATE  |  E when gold hits green  |  Streak 0  Best 0  "}
+{"event":"received new geometry","at":"2026-12-21T22:48:53.757Z","client":1,"parts":37,"hud":"PULSE GATE  |  E when gold hits green  |  Streak 0  Best 0  "}
+{"event":"interact","at":"2026-12-21T22:48:53.757Z","client":0}
+{"event":"result","at":"2026-12-21T22:48:53.859Z","client":0,"hud":"PULSE GATE  |  E when gold hits green  |  Streak 0  Best 0  MISS"}
+{"event":"result","at":"2026-12-21T22:48:53.860Z","client":1,"hud":"PULSE GATE  |  E when gold hits green  |  Streak 0  Best 0  MISS"}
+{"event":"pass","at":"2026-12-21T22:48:53.860Z","reconnects":0}

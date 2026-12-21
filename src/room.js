@@ -1,3 +1,4 @@
+import { Programs } from "./worlds.js";
 import { compile } from "./program.js";
 import { advance, spawn, lots } from "./simulation.js";
 import genesis from "./genesis.json" with { type: "json" };
@@ -8,7 +9,9 @@ export class Room {
   modules = new Map();
   clients = new Map();
   latest = new Map();
-  constructor(sql) {
+  constructor(sql, run) {
+    this.programs = new Programs(sql, run);
+    this.frame = 0;
     this.sql = sql;
     sql(
       "CREATE TABLE IF NOT EXISTS modules(rev INTEGER PRIMARY KEY, id TEXT NOT NULL, data TEXT NOT NULL)",
@@ -129,6 +132,8 @@ export class Room {
     const { pathname, searchParams: p } = new URL(req.url);
     const reply = (data, status = 200) =>
       Response.json(data, { status, headers: { "cache-control": "no-store" } });
+    if (req.method === "GET" && pathname === "/world")
+      return reply(this.programs.list(p));
     if (req.method === "GET" && pathname === "/extensions") {
       if (p.has("id"))
         return reply(
@@ -143,6 +148,8 @@ export class Room {
     if (req.method === "GET" && pathname === "/health")
       return reply({
         extensionRevision: this.version,
+        programRevision: this.programs.rev,
+        lots: lots.size,
         revision: this.rev,
         online: this.clients.size,
       });
@@ -151,13 +158,13 @@ export class Room {
         return reply([...this.latest.values()].sort((a, b) => a.rev - b.rev));
       return reply(
         p.has("lot")
-          ? this.history(+p.get("lot"), +p.get("before") || undefined)
-          : this.since(+p.get("after") || 0),
+          ? await this.history(+p.get("lot"), +p.get("before") || undefined)
+          : await this.since(+p.get("after") || 0),
       );
     }
     if (
       req.method !== "POST" ||
-      !["/api", "/api/mcp", "/extensions"].includes(pathname)
+      !["/api", "/api/mcp", "/extensions", "/world"].includes(pathname)
     )
       return reply({ error: "Unsupported route" }, 405);
     if (!req.headers.get("content-type")?.startsWith("application/json"))
@@ -187,7 +194,11 @@ export class Room {
     if (!data || typeof data !== "object") return reply({}, 400);
     if (pathname === "/api/mcp") return rpc(this, data);
     const row =
-      pathname === "/extensions" ? this.publish(data) : this.build(data);
+      pathname === "/world"
+        ? this.programs.publish(data)
+        : pathname === "/extensions"
+          ? this.publish(data)
+          : await this.build(data);
     return reply(
       row,
       row.error ? (row.current !== undefined ? 409 : 400) : 200,
@@ -218,6 +229,7 @@ export class Room {
   leave(socket) {
     this.clients.delete(socket);
     if (!this.clients.size) {
+      this.programs.save();
       clearInterval(this.timer);
       this.timer = null;
     }
@@ -231,7 +243,11 @@ export class Room {
       return;
     }
     try {
-      const { gas, turn, brake, reset, select } = JSON.parse(msg);
+      const { gas, turn, brake, reset, select, action } = JSON.parse(msg);
+      if (action === true) {
+        c.action = true;
+        return;
+      }
       if (select !== undefined) {
         if (select === "" || this.modules.has(select)) {
           c.player.module = select;
@@ -266,6 +282,8 @@ export class Room {
         this.modules.get(c.player.module)?.run,
       );
     }
+    if (++this.frame % 2 === 0 && this.programs.items.size)
+      this.programs.tick(this.clients);
     this.broadcast({
       players: Array.from(this.clients.values(), (c) => c.player),
     });

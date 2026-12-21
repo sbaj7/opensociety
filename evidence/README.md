@@ -9,3 +9,9 @@ Both clients started without Tideglass, received identical revision 1 data, sele
 A separate browser session rendered the new build notification, switched from the original coupe and drove Tideglass without refreshing. To try it, select Tideglass R1 under the player count and use WASD.
 
 To independently replay, start a fresh local database and run node proof.mjs http://127.0.0.1:8080 tideglass. After both join, POST tideglass.json with expectedRev set to 0 to the local /extensions endpoint. Production already has the form.
+
+## Interactive game program
+
+[Pulse Gate](../examples/pulse-gate.json) came from the same independent contributor. It defines its own timing, scoring, geometry and input handling in JavaScript. Two protocol clients connected to the local PostGIS server before publication, then saw the same 37 parts and the same result from one action. See the [local run](spatial-game.jsonl). This checks server output, not rendering in Unreal.
+
+To replay, run `node runtime/live-check.mjs http://127.0.0.1:8090 pulse-gate` against a fresh instance. After both sessions join, POST examples/pulse-gate.json to /world with Content-Type application/json. Use a new ID if it already exists.

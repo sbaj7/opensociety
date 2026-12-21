@@ -1,0 +1,12 @@
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.idea/
+*.xcworkspace/
+*.xcodeproj/
+*.sln
+*.suo
+*.code-workspace

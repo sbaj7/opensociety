@@ -1,12 +1,24 @@
+import district from "./district.json" with { type: "json" };
+import { indexLot } from "./simulation.js";
+import { sandbox } from "./sandbox.js";
+import wasm from "../node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm";
 import { DurableObject } from "cloudflare:workers";
 import { Room } from "./room.js";
 import world from "../public/world.json" with { type: "json" };
+let indexed = false;
 export class WorldRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.room = new Room((query, ...args) =>
-      ctx.storage.sql.exec(query, ...args).toArray(),
-    );
+    if (!indexed) {
+      district.forEach(indexLot);
+      indexed = true;
+    }
+    ctx.blockConcurrencyWhile(async () => {
+      this.room = new Room(
+        (query, ...args) => ctx.storage.sql.exec(query, ...args).toArray(),
+        await sandbox(wasm),
+      );
+    });
   }
   fetch(req) {
     if (new URL(req.url).pathname !== "/play") return this.room.api(req);
@@ -29,9 +41,14 @@ export default {
     if (req.headers.has("Origin") && req.headers.get("Origin") !== u.origin)
       return new Response(null, { status: 403 });
     if (
-      !["/api", "/api/mcp", "/play", "/health", "/extensions"].includes(
-        u.pathname,
-      )
+      ![
+        "/api",
+        "/api/mcp",
+        "/play",
+        "/health",
+        "/extensions",
+        "/world",
+      ].includes(u.pathname)
     )
       return new Response(null, { status: 404 });
     if (req.method === "POST" || u.pathname === "/play") {

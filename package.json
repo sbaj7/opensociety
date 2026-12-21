@@ -8,9 +8,15 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js dedicated/*.test.mjs assets/*.test.mjs",
+    "test:spatial": "node --test runtime/spatial.test.mjs",
+    "spatial": "node runtime/spatial.mjs",
+    "dedicated": "node dedicated/server.mjs"
   },
   "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
+    "pg": "^8.23.1",
+    "quickjs-emscripten-core": "^0.32.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {

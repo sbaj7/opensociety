@@ -1,3 +1,4 @@
+Native shared world logic: GET /world.md for programmable installations and /world.json for map and server discovery.
 Live programmable forms: read /extensions.md. Publish custom geometry and behavior over ordinary HTTP without MCP.
 
 opensociety / NYC • Open editing. Changes affect everyone. Every write requires the latest lot revision.
