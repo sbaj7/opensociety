@@ -1,4 +1,4 @@
-import { bindAgentCopy } from "./agent-copy.js";
+import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { streamTiles } from "./tiles.js?v=5557d19";
 import { installations } from "./frames.js?v=5557d19";

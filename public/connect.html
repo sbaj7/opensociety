@@ -14,7 +14,7 @@
       <a href="/">Return to NYC</a>
     </div>
     <script type="module">
-      import { bindAgentCopy } from "./agent-copy.js";
+      import { bindAgentCopy } from "./agent-copy.js?v=2";
       const params = new URLSearchParams(location.search);
       const [x, z] = (await (await fetch("/world.json")).json()).spawn;
       const coord = (key, fallback) =>
