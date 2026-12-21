@@ -1,5 +1,5 @@
 import { catalog } from "./catalog.js?v=5557d19";
-export function connect({ exhibits, scene, car, apply, status, endpoint }) {
+export function connect({ elevation, exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,
     id,
@@ -100,7 +100,8 @@ export function connect({ exhibits, scene, car, apply, status, endpoint }) {
       send(gas, turn, brake);
       const f = 1 - Math.exp(-dt * 18);
       for (const { mesh, target: b } of peers.values()) {
-        mesh.position.y += ((b.y ?? 0) - mesh.position.y) * f;
+        mesh.position.y +=
+          ((b.y ?? 0) + elevation(b.x, b.z) - mesh.position.y) * f;
         mesh.position.x += (b.x - mesh.position.x) * f;
         mesh.position.z += (b.z - mesh.position.z) * f;
         mesh.rotation.set(b.pitch, b.heading, b.roll, "YXZ");

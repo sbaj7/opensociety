@@ -1,11 +1,12 @@
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
+import { block } from "./block.js?v=b1";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
-import { streets } from "./street.js?v=w1";
+import { streets } from "./street.js?v=b1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=rules1";
+import { connect } from "./online.js?v=b1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -46,6 +47,7 @@ const ground = new T.Mesh(cube, look.ground(0xc9c3ba));
 ground.scale.set(2600, 0.4, 2600);
 ground.receiveShadow = true;
 scene.add(ground);
+const home = await block(scene, look, pavement.map);
 // Surveyed curb-to-curb widths and lane counts from runtime/widths.mjs.
 const roadWidth = (road) =>
   road[2] || (/AVE|BROADWAY|23 ST/.test(road[0]) ? 17 : 9.1);
@@ -60,6 +62,8 @@ function addRoad(road, seed = false) {
     const [x, z] = pts[i - 1],
       [u, v] = pts[i];
     if (Math.hypot(u - x, v - z) < 0.05) continue;
+    // The spawn block draws its own surveyed roadway.
+    if (home.contains(x, z) && home.contains(u, v)) continue;
     const m = new T.Mesh(
       look.roadGeometry(pts[i - 1], pts[i], width, lanes, park, oneWay),
       look.roadMaterial(rank),
@@ -150,7 +154,7 @@ for (let x of [-1, 1]) {
     car.add(w);
   }
 }
-const ambience = streets(scene, roads, sun, r, car);
+const ambience = streets(scene, roads, sun, r, car, home);
 let chase = world.spawn[2],
   yaw = chase,
   v = 0,
@@ -264,6 +268,7 @@ function apply(row) {
   }
 }
 const session = connect({
+  elevation: home.elevation,
   exhibits,
   scene,
   car,
@@ -274,6 +279,11 @@ const session = connect({
 const c = $("map").getContext("2d"),
   clock = new T.Clock(),
   pos = car.position;
+// ?cam=x,y,z,toX,toY,toZ,fov pins the camera for checks against photographs.
+const fixed = new URLSearchParams(location.search)
+  .get("cam")
+  ?.split(",")
+  .map(Number);
 function frame() {
   let dt = Math.min(0.06, clock.getDelta()),
     k = (a, b) => +!!(keys[a] || keys[b]),
@@ -290,7 +300,7 @@ function frame() {
     yaw = body.heading;
     const f = 1 - Math.exp(-dt * 22);
     car.visible = !body.hidden;
-    pos.y += ((body.y ?? 0) - pos.y) * f;
+    pos.y += ((body.y ?? 0) + home.elevation(pos.x, pos.z) - pos.y) * f;
     pos.x += (body.x - pos.x) * f;
     pos.z += (body.z - pos.z) * f;
     car.rotation.set(body.pitch, yaw, body.roll, "YXZ");
@@ -313,6 +323,12 @@ function frame() {
   } else {
     cam.position.set(pos.x - dx * 8, pos.y + 3.4, pos.z - dz * 8);
     cam.lookAt(pos.x + dx * 5, pos.y + 1.55, pos.z + dz * 5);
+  }
+  if (fixed) {
+    cam.fov = fixed[6] || 65;
+    cam.updateProjectionMatrix();
+    cam.position.set(...fixed.slice(0, 3));
+    cam.lookAt(...fixed.slice(3, 6));
   }
   ground.position.set(target.x, -0.2, target.z);
   stream(target.x, target.z);

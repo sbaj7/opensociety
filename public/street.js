@@ -1,6 +1,6 @@
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
-export function streets(scene, roads, sun, renderer, car) {
+export function streets(scene, roads, sun, renderer, car, home) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   sun.castShadow = true;
@@ -88,6 +88,7 @@ export function streets(scene, roads, sun, renderer, car) {
       for (let side of [-1, 1]) {
         for (let i = 17; i < len - 12; i += 28) {
           const [X, Z] = point(i, w * side + side * 0.72);
+          if (home.contains(X, Z)) continue;
           if ((i + id) % 3) {
             props.add(X, 2.3, Z, 0.31, 4.6, 0.31, h, 0x594338);
             leaves.add(
@@ -126,6 +127,7 @@ export function streets(scene, roads, sun, renderer, car) {
         }
         for (let k = -w + 1; k < w; k += 1.1) {
           const [X, Z] = point(side < 0 ? 10 : len - 10, k);
+          if (home.contains(X, Z)) continue;
           props.add(X, 0.047, Z, 0.52, 0.012, 3.4, h, 0xe2dcd1);
         }
       }
@@ -184,11 +186,12 @@ export function streets(scene, roads, sun, renderer, car) {
           sign * (w + 1.45 + (i % 3) * 0.42),
         );
         if (Math.hypot(X - pos.x, Z - pos.z) > 68) continue;
+        const lift = home.elevation(X, Z);
         const heading = h + (sign < 0 ? Math.PI : 0),
           jacket = paint[(i + id) % 6],
           skin = [0xc68965, 0x78513e, 0xe1af8c][i % 3];
-        heads.add(X, 1.63, Z, 0.26, 0.32, 0.28, heading, skin);
-        moving.add(X, 1.14, Z, 0.42, 0.64, 0.26, heading, jacket);
+        heads.add(X, 1.63 + lift, Z, 0.26, 0.32, 0.28, heading, skin);
+        moving.add(X, 1.14 + lift, Z, 0.42, 0.64, 0.26, heading, jacket);
         for (let side of [-1, 1]) {
           let phase = Math.sin(s * 5) * side * 0.53;
           for (let arm of [true, false]) {
@@ -197,7 +200,7 @@ export function streets(scene, roads, sun, renderer, car) {
               f = -Math.sin(swing) * 0.32;
             moving.add(
               X + l * Math.cos(heading) + f * Math.sin(heading),
-              arm ? 1.09 : 0.43,
+              (arm ? 1.09 : 0.43) + lift,
               Z - l * Math.sin(heading) + f * Math.cos(heading),
               arm ? 0.116 : 0.17,
               arm ? 0.65 : 0.83,

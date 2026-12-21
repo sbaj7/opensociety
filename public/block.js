@@ -1,0 +1,113 @@
+import * as T from "./three.module.min.js";
+// The spawn block (5 Ave / Broadway, 22-25 St) from surveyed city geometry.
+// Data: runtime/block.mjs. Everything here is scenery, never shared state.
+export const CURB = 0.13;
+
+export async function block(scene, look, asphaltMap) {
+  const data = await (await fetch("/block.json?v=1")).json(),
+    [x0, z0, x1, z1] = data.region,
+    group = new T.Group();
+  scene.add(group);
+  const contains = (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+
+  // Rasterised sidewalks, 25 cm cells, so anything can ask for its height.
+  const S = 4,
+    canvas = document.createElement("canvas");
+  canvas.width = (x1 - x0) * S;
+  canvas.height = (z1 - z0) * S;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  for (const rings of [...data.walk, ...data.park]) {
+    ctx.beginPath();
+    for (const ring of rings)
+      ring.forEach(([x, z], i) =>
+        i
+          ? ctx.lineTo((x - x0) * S, (z - z0) * S)
+          : ctx.moveTo((x - x0) * S, (z - z0) * S),
+      );
+    ctx.fill("evenodd");
+  }
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+    raised = new Uint8Array(canvas.width * canvas.height);
+  for (let i = 0; i < raised.length; i++) raised[i] = pixels[i * 4 + 3] > 127;
+  const elevation = (x, z) =>
+    contains(x, z) &&
+    raised[Math.floor((z - z0) * S) * canvas.width + Math.floor((x - x0) * S)]
+      ? CURB
+      : 0;
+
+  // Flat layers are separated by depth offset as well as millimetres, which
+  // keeps them stable from the high Explore camera.
+  function material(rank, options) {
+    return new T.MeshLambertMaterial({
+      ...options,
+      polygonOffset: true,
+      polygonOffsetFactor: -5 - rank,
+      polygonOffsetUnits: -10 - rank * 8,
+    });
+  }
+  function sheet(polygons, y, mat, scale = 12) {
+    for (const rings of polygons) {
+      const [outer, ...holes] = rings.map((r) =>
+          r.map(([x, z]) => new T.Vector2(x, -z)),
+        ),
+        shape = new T.Shape(outer);
+      shape.holes = holes.map((h) => new T.Path(h));
+      const g = new T.ShapeGeometry(shape);
+      g.rotateX(-Math.PI / 2);
+      const p = g.attributes.position,
+        uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++)
+        uv.setXY(i, p.getX(i) / scale, p.getZ(i) / scale);
+      const m = new T.Mesh(g, mat);
+      m.position.y = y;
+      m.receiveShadow = true;
+      group.add(m);
+    }
+  }
+  const lift = (material, rank) =>
+    Object.assign(material, {
+      polygonOffset: true,
+      polygonOffsetFactor: -5 - rank,
+      polygonOffsetUnits: -10 - rank * 8,
+    });
+  sheet(
+    [[[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]]],
+    0.022,
+    lift(look.ground(0xa8a39b), 0),
+  );
+  sheet(data.road, 0.026, material(1, { map: asphaltMap }));
+  // Pedestrian plazas are street level: tan epoxy gravel over old roadway.
+  const gravel = material(2, {
+    map: asphaltMap,
+    color: new T.Color(2.5, 2.2, 1.95),
+  });
+  sheet(data.plaza, 0.03, gravel);
+  sheet(data.median, 0.031, gravel);
+  sheet(data.park, CURB, new T.MeshLambertMaterial({ color: 0x5b6b3a }));
+  sheet(data.walk, CURB + 0.01, look.ground(0xc9c3ba));
+
+  // Granite curb faces around every raised edge.
+  const pos = [],
+    face = (a, b) => {
+      // Region cuts are not real edges.
+      for (const [k, v] of [[0, x0], [0, x1], [1, z0], [1, z1]])
+        if (Math.abs(a[k] - v) < 0.02 && Math.abs(b[k] - v) < 0.02) return;
+      const A = [a[0], 0, a[1]],
+        B = [a[0], CURB + 0.01, a[1]],
+        C = [b[0], CURB + 0.01, b[1]],
+        D = [b[0], 0, b[1]];
+      pos.push(...A, ...B, ...C, ...A, ...C, ...D);
+    };
+  for (const rings of [...data.walk, ...data.park])
+    for (const r of rings) r.forEach((p, i) => face(p, r[(i + 1) % r.length]));
+  const curb = new T.BufferGeometry();
+  curb.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  curb.computeVertexNormals();
+  group.add(
+    new T.Mesh(
+      curb,
+      new T.MeshLambertMaterial({ color: 0xaaa69f, side: T.DoubleSide }),
+    ),
+  );
+  return { group, data, contains, elevation };
+}
