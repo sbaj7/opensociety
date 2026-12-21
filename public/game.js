@@ -1,3 +1,4 @@
+import { asphalt } from "./asphalt.js";
 import { streamTiles } from "./tiles.js?v=5557d19";
 import { installations } from "./frames.js?v=5557d19";
 import { streets } from "./street.js?v=5557d19";
@@ -24,9 +25,13 @@ scene.add(new T.HemisphereLight(0xbad6ff, 0xa293bf, 1.32));
 const sun = new T.DirectionalLight(0xffc18a, 3.5);
 sun.position.set(-5, 4, 2);
 scene.add(sun);
+const pavement = asphalt(r);
 const cube = new T.BoxGeometry(),
   box = (x, y, z, w, h, d, color, parent = scene) => {
-    let m = new T.Mesh(cube, new T.MeshLambertMaterial({ color }));
+    let m = new T.Mesh(
+      cube,
+      color === pavement ? pavement : new T.MeshLambertMaterial({ color }),
+    );
     m.receiveShadow = true;
     m.castShadow = parent !== scene;
     m.scale.set(w, h, d);
@@ -53,7 +58,7 @@ function addRoad(road, seed = false) {
       /AVE|BROADWAY|23 ST/.test(name) ? 16 : 10,
       0.02,
       len + 6,
-      0x393848,
+      pavement,
       group,
     ).rotation.y = angle;
     box(
@@ -73,7 +78,9 @@ function addRoad(road, seed = false) {
 function removeRoad({ group, road }) {
   roads.splice(roads.indexOf(road), 1);
   scene.remove(group);
-  group.children.forEach((m) => m.material.dispose());
+  group.children.forEach((m) => {
+    if (m.material !== pavement) m.material.dispose();
+  });
 }
 for (const road of roads) addRoad(road, true);
 const tile = document.createElement("canvas");
@@ -172,7 +179,8 @@ const focus = new T.Vector3(),
 $("create").onclick = () => {
   keys = {};
   const { x, z } = build ? focus : car.position;
-  const url = "/connect.html?v=5557d19&x=" + x.toFixed(1) + "&z=" + z.toFixed(1);
+  const url =
+    "/connect.html?v=5557d19&x=" + x.toFixed(1) + "&z=" + z.toFixed(1);
   if (iframe.getAttribute("src") !== url) iframe.src = url;
   brief.showModal();
 };
