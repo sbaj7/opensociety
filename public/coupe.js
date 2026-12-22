@@ -122,11 +122,14 @@ export function coupe(color = 0x0aadb3) {
       black,
       skin.map((row) => [row[0], [s * 0.69, row[0][1], row[0][2]]]),
     );
-    for (const i of [0, skin.length - 1])
-      panel(paint, [
-        skin[i].slice(2),
-        skin[i].slice(2).map(([x, y, z]) => [x * 0.96, 0.18, z]),
-      ]);
+    // Match the two lower edges of the fender exactly. A scaled-down
+    // copy of the upper edge leaves daylight at the bumper corners.
+    for (const i of [0, skin.length - 1]) {
+      const [bottom, belt, ...top] = skin[i];
+      const rowAt = ([width, y, z]) =>
+        top.map(([x]) => [(x / top[0][0]) * width, y, z]);
+      panel(paint, [rowAt(bottom), rowAt(belt), top]);
+    }
     // Continuous curved glazing and painted A/C pillars.
     const cabin = [
       [-1.03, 0.76, 0.78, 0.785],
@@ -286,7 +289,40 @@ export function coupe(color = 0x0aadb3) {
   }
   add(black, new T.BoxGeometry(1.48, 0.11, 4.39), 0, 0.198, 0);
   add(black, new T.BoxGeometry(1.56, 0.166, 0.047), 0, 0.63, 2.24);
-  add(black, new T.BoxGeometry(1.52, 0.133, 0.084), 0, 0.246, 2.248);
+  // The diffuser wraps up around the twin exhausts. Keep all strakes
+  // in the existing trim batch so every car still costs the same draws.
+  const rear = [
+    [-0.76, 0.292],
+    [-0.709, 0.349],
+    [-0.63, 0.368],
+    [-0.552, 0.349],
+    [-0.46, 0.286],
+    [0, 0.305],
+    [0.46, 0.286],
+    [0.552, 0.349],
+    [0.63, 0.368],
+    [0.709, 0.349],
+    [0.76, 0.292],
+  ];
+  panel(
+    black,
+    rear.map(([x, h]) => [
+      [x, h, 2.255],
+      [x, h - 0.012, 2.287],
+      [x, 0.198, 2.305],
+      [x, 0.146, 2.321],
+      [x, 0.143, 2.08],
+    ]),
+  );
+  for (const x of [-0.45, -0.24, 0.24, 0.45]) {
+    add(
+      black,
+      new T.BoxGeometry(0.016, 0.124, 0.25).rotateX(-0.21),
+      x,
+      0.183,
+      2.208,
+    );
+  }
   add(black, new T.BoxGeometry(0.81, 0.18, 0.067), 0, 0.337, -2.272);
   add(finish(0xeab443), new T.BoxGeometry(0.32, 0.151, 0.035), 0, 0.438, 2.264);
   // Embossed OS-23 plate and narrow polished trim above the rear valance.

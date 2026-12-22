@@ -84,3 +84,37 @@ test("hot swap preserves player transform, rejects broken models and respects ed
     delete globalThis.document;
   }
 });
+
+test("all four bumper corners meet their fenders within one millimetre", () => {
+  const car = coupe();
+  car.updateMatrixWorld();
+  for (const [z, width, h] of [
+    [2.26, 0.81, 0.77],
+    [-2.29, 0.69, 0.46],
+  ])
+    for (const side of [-1, 1]) {
+      const ray = new T.Raycaster(
+        new T.Vector3(),
+        new T.Vector3(0, 0, -Math.sign(z)),
+        0,
+        0.0801,
+      );
+      const edge = [
+        [width - 0.047, 0.17],
+        [width - 0.01, 0.17 + (h - 0.17) * 0.36],
+        [width, h - 0.026],
+      ];
+      for (let i = 0; i < 2; i++)
+        for (let n = 1; n <= 15; n++) {
+          const t = n / 16;
+          const [x, y] = edge[i].map(
+            (v, k) => v * (1 - t) + t * edge[i + 1][k],
+          );
+          ray.ray.origin.set((x - 0.001) * side, y, z + 0.08 * Math.sign(z));
+          assert.ok(
+            ray.intersectObject(car.children[0]).length,
+            "open seam at " + ray.ray.origin.toArray(),
+          );
+        }
+    }
+});
