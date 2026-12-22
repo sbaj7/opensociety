@@ -1,6 +1,6 @@
 import { vehicles, onVehicleChange } from "./vehicle-live.js?v=3";
 import { catalog, brakeLights } from "./catalog.js?v=walk1";
-export function connect({ elevation, exhibits, scene, car, apply, status, endpoint }) {
+export function connect({ elevation, exhibits, scene, car, apply, status, endpoint, clearInput }) {
   const peers = new Map();
   let ws,
     id,
@@ -27,6 +27,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
     u.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     ws = new WebSocket(u);
     ws.onclose = () => {
+      clearInput();
       exhibits.clear();
       pose = null;
       status.textContent = "Reconnecting…";
@@ -84,6 +85,19 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
       }
     };
   }
+  // Hidden tabs can stop rendering before the next controls packet.
+  let suspended = document.hidden;
+  function suspend() {
+    suspended = true;
+    clearInput();
+    send(0, 0, true);
+  }
+  window.addEventListener("blur", suspend);
+  window.addEventListener("focus", () => (suspended = document.hidden));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) suspend();
+    else suspended = !document.hasFocus();
+  });
   open();
   function send(gas, turn, brake, reset = false) {
     const packet = JSON.stringify({ gas, turn, brake: !!brake, reset });
@@ -109,7 +123,8 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
     },
     reset: () => send(0, 0, false, true),
     step(dt, gas, turn, brake) {
-      send(gas, turn, brake);
+      if (suspended) send(0, 0, true);
+      else send(gas, turn, brake);
       const f = 1 - Math.exp(-dt * 18);
       for (const { mesh, target: b } of peers.values()) {
         mesh.position.y +=

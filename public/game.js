@@ -8,7 +8,7 @@ import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=walk1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=walk1";
+import { connect } from "./online.js?v=focus1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -199,10 +199,10 @@ onkeydown = (e) => {
   keys[key] = true;
 };
 onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
-onblur = () => {
+function clearInput() {
   keys = {};
   drag = null;
-};
+}
 for (let b of document.querySelectorAll("[data-key]")) {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
@@ -284,6 +284,7 @@ const session = connect({
   car,
   apply,
   endpoint: world.players,
+  clearInput,
   status: $("status"),
 });
 watchVehicles();
