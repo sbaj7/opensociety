@@ -154,6 +154,15 @@ export function streets(scene, roads, sun, renderer, car, home, mobile = false) 
           speed: 1.1 + .09 * (i % 6), phase: i * 11.3 + k * 7 };
       });
     });
+  // Separate sidewalk circuits keep walkers out of the racks and the lobby.
+  for(const [index,ring] of madisonPaths.entries()){
+    const path=footpath(ring);
+    const count=index===0?8:5;
+    for(let i=0;i<count;i++) walks.push({
+      path,way:1,id:310+i+index*12,speed:index===0?1.31:1.14,
+      phase:(i+.19*Math.sin(i*5.7))*path.length/count
+    });
+  }
   function vehicle(kind, x, z, angle, tint, braking = false) {
     const type = TYPE[kind];
     trucks.add(type === undefined ? kind : type === 1 ? "suv" : "car", x, 0, z, angle, tint, braking);
@@ -231,3 +240,9 @@ export function streets(scene, roads, sun, renderer, car, home, mobile = false) 
     people.finish();
   };
 }
+
+// The first path faces the storefronts, the second follows the bicycle tails.
+export const madisonPaths=[
+  [[56.45,-165.6],[60.45,-202.8],[62.75,-202.45],[58.78,-165.15]],
+  [[73.08,-175],[75.46,-198.8],[76.38,-198.6],[74.1,-174.7]],
+];

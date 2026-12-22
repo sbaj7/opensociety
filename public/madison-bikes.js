@@ -143,5 +143,28 @@ export function build() {
     mesh.castShadow=mesh.receiveShadow=true;
     rack.add(mesh);
   }
+  // A soft contact patch per rear tire and underneath the dock. Front
+  // tires are on the steel plate, not on the walk.
+  const shadow=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-Math.PI/2),
+    new T.ShaderMaterial({
+      transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-90,
+      vertexShader:`varying vec2 coords;
+        void main(){coords=uv*2.-1.;
+          gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 coords;
+        void main(){float d=dot(coords,coords);gl_FragColor=vec4(.004,.006,.012,.62*pow(max(0.,1.-d),2.));}`,
+    }),1+occupied.length*2);
+  shadow.name="Contact shadows";
+  const footprint=(i,x,z,width,depth)=>{
+    const m=new T.Matrix4().makeScale(width,1,depth);
+    shadow.setMatrixAt(i,m.setPosition(x,.003,z));
+  };
+  footprint(0,.08,0,1.75,23.5);
+  occupied.forEach((i,k)=>{
+    const z=(i-12)*.795;
+    footprint(1+2*k,1.51,z-1.105*Math.sin(.026*Math.sin(i*4.91)),.49,.185);
+    footprint(2+2*k,.97,z,2.27,.65);
+  });
+  rack.add(shadow);
   return rack;
 }

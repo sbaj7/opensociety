@@ -16,7 +16,7 @@ import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=rain1";
-import { streets } from "./street.js?v=touch2";
+import { streets } from "./street.js?v=msw2";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=grip1";
 
@@ -154,7 +154,7 @@ function removeLot(l) {
 }
 for (const l of lots) addLot(l, true);
 const places = landmarks({
-  scene, renderer: r, models, version: "water1",
+  scene, renderer: r, models, version: "msw2",
   refresh: (id) => byId.has(id) && landmark(byId.get(id)),
 });
 const stream = streamTiles({

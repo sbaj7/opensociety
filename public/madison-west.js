@@ -66,8 +66,12 @@ export function build(renderer) {
           for(const v of [.68,2.72]) stamp("shaft",f,c+i*1.08,v,4.767,.115,.022,.115,"opal");
         }
         for(const side of [-1,1]){
-          bar(c+side*.79,-1.49,1.64,1.55,2.98,.09,"metal");
-          bar(c+side*.79,-1.432,1.69,1.4,2.72,.04,"granite");
+          // Leave the recessed glazing visible through the bronze door frames.
+          for(const end of [0,1]) bar(c+side*(.035+end*1.54),-1.49,1.64,.07,2.98,.09,"metal");
+          for(const h of [.32,3.12]) bar(c+side*.79,-1.49,h,1.55,.16,.09,"metal");
+          bar(c+side*.79,-1.45,.48,1.49,.16,.03,"bronze");
+          bar(c+side*.79,-1.42,3.91,.023,1.15,.023,"bronze");
+          stamp("ball",f,c+side*.79,-1.42,3.36,.28,.28,.28,"opal");
           bar(c+side*.16,-1.37,1.55,.04,1.2,.08,"bronze");
           for(const offset of [2.94,8.83,14.65]){
             const u=c+offset*side;

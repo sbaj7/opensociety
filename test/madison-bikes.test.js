@@ -19,8 +19,10 @@ test("Madison station stays on the surveyed sidewalk and off Broadway",()=>{
   rack.updateMatrixWorld();
   assert.equal(rack.getObjectByName("tyre").count,24);
   assert.equal(rack.getObjectByName("cheek").count,50);
-  assert.ok(rack.children.length<=8);
+  assert.ok(rack.children.length<=9);
+  assert.equal(rack.getObjectByName("Contact shadows").count,25);
   for(const mesh of rack.children) {
+    if(mesh.name==="Contact shadows") { assert.equal(mesh.material.depthWrite,false); continue; }
     assert.ok(mesh.isInstancedMesh && mesh.castShadow && mesh.receiveShadow);
     mesh.geometry.computeBoundingBox();
     const {min,max}=mesh.geometry.boundingBox;
@@ -33,6 +35,20 @@ test("Madison station stays on the surveyed sidewalk and off Broadway",()=>{
         assert.ok(!contains(data.road,p.x,p.z));
         assert.ok(p.z>=-196 && p.z<=-176);
       }
+    }
+  }
+});
+
+import { madisonPaths } from "../public/street.js";
+import { footpath } from "../public/footpaths.js";
+test("Broadway walkers stay on footways clear of docking equipment",()=>{
+  for(const ring of madisonPaths){
+    const path=footpath(ring);
+    for(let s=0;s<path.length;s+=.12){
+      const [x,z]=path.at(s,1);
+      assert.ok(contains(data.walk,x,z),String([x,z]));
+      const toEast=x-(68.31-.10*(z+177.23)+1.65);
+      assert.ok(toEast<-.7 || toEast>2.15);
     }
   }
 });
