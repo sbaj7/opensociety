@@ -1,3 +1,4 @@
+import { roadWear } from "./road-wear.js";
 import * as T from "./three.module.min.js";
 import { markings } from "./markings.js?v=b2";
 import { furniture } from "./plaza.js?v=b5";
@@ -60,6 +61,11 @@ export async function block(scene, look, asphaltMap) {
         uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++)
         uv.setXY(i, p.getX(i) / scale, p.getZ(i) / scale);
+      if (mat.aoMap) {
+        const world = new T.BufferAttribute(new Float32Array(p.count * 2), 2);
+        for (let i = 0; i < p.count; i++) world.setXY(i, p.getX(i), p.getZ(i));
+        g.setAttribute("uv1", world);
+      }
       const m = new T.Mesh(g, mat);
       m.position.y = y;
       m.receiveShadow = true;
@@ -77,7 +83,7 @@ export async function block(scene, look, asphaltMap) {
     0.022,
     lift(look.ground(0xa8a39b), 0),
   );
-  sheet(data.road, 0.026, material(1, { map: asphaltMap }));
+  sheet(data.road, 0.026, material(1, { map: asphaltMap, aoMap: roadWear(data.region) }));
   // Pedestrian plazas are street level: tan epoxy gravel over old roadway.
   const gravel = material(2, {
     map: asphaltMap,
