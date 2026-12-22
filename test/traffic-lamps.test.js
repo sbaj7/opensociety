@@ -46,3 +46,41 @@ test("braking traffic is visibly brighter from a following driver's eye height",
     assert.deepEqual(sample(false), off);
   }
 });
+
+test("van stop lamps clear both cargo doors from a following driver's view", () => {
+  const scene = new T.Scene(),
+    vans = heavy(scene);
+  for (const braking of [false, true, false]) {
+    vans.begin();
+    vans.add("van", 0, 0, 0, 0, 0, braking);
+    vans.finish();
+    scene.updateMatrixWorld();
+    scene.children.forEach((mesh) => mesh.computeBoundingSphere());
+    for (const offset of [0, -2, 2]) {
+      const eye = new T.Vector3(offset, 1.3, -12);
+      for (const [x, y] of [
+        [0, 2.25],
+        [-0.88, 1.31],
+        [0.88, 1.31],
+      ]) {
+        const ray = new T.Raycaster(
+          eye,
+          new T.Vector3(x, y, -2.96).sub(eye).normalize(),
+        );
+        const hit = ray.intersectObjects(scene.children)[0];
+        assert.equal(
+          !!hit.object.material.isMeshBasicMaterial,
+          braking,
+          `lamp at ${x},${y}`,
+        );
+        if (!braking) {
+          const color = new T.Color().fromBufferAttribute(
+            hit.object.geometry.attributes.color,
+            hit.face.a,
+          );
+          assert.equal(color.getHex(), 0x7a0d12);
+        }
+      }
+    }
+  }
+});

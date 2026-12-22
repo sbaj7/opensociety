@@ -63,7 +63,7 @@ function wheels(axles, track, r, wide = 0.23) {
     }
   return out;
 }
-function car({ profile, width, glass, axles, r, nose, tail, belt, lamp }) {
+function car({ profile, width, glass, axles, r, nose, belt, lamp }) {
   const [b0, f0, y0, b1, f1, y1, w0, w1] = glass, paint = [], detail = [], brake = [];
   paint.push([hull(profile, width)]);
   paint.push([cabin(b1 - 0.05, f1 + 0.05, y1 - 0.03, b1 + 0.08, f1 - 0.1, y1 + 0.05, w1 + 0.05, w1 - 0.12)]);
@@ -81,15 +81,10 @@ function car({ profile, width, glass, axles, r, nose, tail, belt, lamp }) {
       detail.push([box(0.03, 0.03, 0.17, (s * width) / 2, belt - 0.12, z), CHROME]);
     detail.push([box(0.03, 0.1, axles[1] - axles[0] - r * 2.4, (s * width) / 2 - 0.01, 0.27, (axles[0] + axles[1]) / 2), TRIM]);
     detail.push([box(0.44, 0.13, 0.09, s * (width / 2 - 0.3), lamp, nose - 0.03), HEAD]);
-    detail.push([box(0.4, 0.15, 0.08, s * (width / 2 - 0.27), lamp + 0.1, tail + 0.02), TAIL]);
-    brake.push([box(0.38, 0.13, 0.03, s * (width / 2 - 0.27), lamp + 0.1, tail - 0.03)]);
   }
-  brake.push([box(0.32, 0.035, 0.03, 0, y1 - 0.03, b1 - 0.05)]);
   detail.push(
     [box(width * 0.42, 0.16, 0.06, 0, lamp - 0.06, nose), TRIM],
     [box(width * 0.8, 0.11, 0.08, 0, 0.32, nose - 0.02), TRIM],
-    [box(width * 0.8, 0.12, 0.08, 0, 0.33, tail + 0.02), TRIM],
-    [box(0.32, 0.16, 0.02, 0, lamp - 0.02, tail - 0.025), 0xe8c23a],
     [box(0.32, 0.16, 0.02, 0, 0.42, nose + 0.035), 0xe8c23a],
     ...wheels(axles, width - 0.2, r),
   );
@@ -99,9 +94,31 @@ function van() {
   const c = car({
     profile: [[-2.9, 0.42], [-2.92, 2.3], [-2.8, 2.45], [1.0, 2.45], [1.35, 2.32], [2.02, 1.3], [2.72, 1.1], [2.9, 0.85], [2.92, 0.45], [2.8, 0.3], [-2.8, 0.3]],
     width: 2.02, glass: [0.55, 1.9, 1.36, 0.6, 1.34, 2.16, 2.03, 2.03],
-    axles: [-1.75, 1.95], r: 0.37, nose: 2.91, tail: -2.91, belt: 1.3, lamp: 0.86,
+    axles: [-1.75, 1.95], r: 0.37, nose: 2.91, belt: 1.3, lamp: 0.86,
   });
-  c.detail.push([box(1.5, 0.6, 0.02, 0, 1.72, -2.93), GLASS], [box(0.02, 2, 0.02, 0, 1.4, -2.94), TRIM]);
+  // Cargo doors, recessed glazing and vertical rear light stacks.
+  for (const sign of [-1, 1]) {
+    const x = sign * 0.88;
+    c.detail.push(
+      [box(0.74, 0.71, 0.025, sign * 0.405, 1.74, -2.93), TRIM],
+      [box(0.67, 0.64, 0.018, sign * 0.405, 1.74, -2.95), GLASS],
+      [box(0.16, 0.68, 0.05, x, 1.23, -2.928), TRIM],
+      [box(0.13, 0.33, 0.025, x, 1.31, -2.958), TAIL],
+      [box(0.13, 0.09, 0.025, x, 1.075, -2.958), CHROME],
+      [box(0.13, 0.06, 0.025, x, 0.98, -2.958), TAIL],
+      [box(0.18, 0.06, 0.025, sign * 0.77, 0.39, -2.98), TAIL],
+    );
+    c.brake.push([box(0.11, 0.29, 0.015, x, 1.31, -2.982)]);
+  }
+  c.detail.push(
+    [box(0.018, 1.8, 0.025, 0, 1.32, -2.93), TRIM],
+    [box(0.22, 0.065, 0.05, 0.16, 1.19, -2.94), TRIM],
+    [box(0.36, 0.20, 0.03, -0.37, 0.88, -2.93), TRIM],
+    [box(0.31, 0.155, 0.02, -0.37, 0.88, -2.95), 0xe8c23a],
+    [box(1.95, 0.18, 0.16, 0, 0.39, -2.89), RUBBER],
+    [box(0.42, 0.075, 0.04, 0, 2.25, -2.94), TAIL],
+  );
+  c.brake.push([box(0.38, 0.055, 0.018, 0, 2.25, -2.971)]);
   return c;
 }
 function bus() {
