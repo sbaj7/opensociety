@@ -1,3 +1,5 @@
+import { districtName } from "./areas.js";
+import { decorateMidtown, removeMidtown } from "./midtown-signs.js";
 import { rearMirror } from "./rear-mirror.js?v=2";
 import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
@@ -11,7 +13,7 @@ import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=sharp1";
-import { streets } from "./street.js?v=leaf1";
+import { streets } from "./street.js?v=activity1";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=orient1";
 
@@ -95,6 +97,7 @@ const byId = new Map();
 const models = new Map(MODELS.map(([id, build]) => [id, build(r)]));
 for (const model of models.values()) scene.add(model);
 function landmark(l) {
+  decorateMidtown(l);
   const model = models.get(l.id);
   if (!model) return;
   model.visible = !l.tiers?.length && (l.height ?? l.h) === l.h;
@@ -131,6 +134,7 @@ function materials(l, color) {
   return [look.roofMaterial(0xa9a6a2), look.wall(l.style, color)];
 }
 function removeLot(l) {
+  removeMidtown(l);
   byId.delete(l.id);
   lots.splice(lots.indexOf(l), 1);
   for (const mesh of [l.m, ...(l.parts || [])]) {
@@ -386,7 +390,7 @@ function frame() {
       (seated || build || along > 0 || along < -10 || Math.abs(x * dz - z * dx) > 2);
   }
   $("district").textContent =
-    Math.hypot(pos.x, pos.z) < 450 ? "FLATIRON DISTRICT" : "MANHATTAN";
+    districtName(target.x, target.z);
   if (seated) reflect(r, scene, car, cam, yaw, performance.now());
   picture.render(scene, cam);
   $("speed").textContent = Math.round(Math.abs(v) * 2.237);
