@@ -1,4 +1,5 @@
 import * as T from "./three.module.min.js";
+import { signal } from "./signals.js?v=b5";
 // Flatiron plaza furniture. Positions are metres, read from current aerial
 // imagery; street trees come from the city census in block.json. Park canopy
 // is approximate. Scenery only: nothing here collides or is shared state.
@@ -142,7 +143,8 @@ export function furniture(group, data, elevation) {
   kiosk(74, -111.6, 2.5, 2.7, 3.2, 0x5a4a4c, -0.12);
 
   // Traffic signals: steel pole, truss arm, yellow three-lamp heads.
-  const blades = [];
+  const blades = [],
+    lenses = [];
   for (const [x, z, u, v, a, b] of SIGNALS) {
     const y = floor(x, z),
       len = Math.hypot(u - x, v - z),
@@ -160,9 +162,10 @@ export function furniture(group, data, elevation) {
           s = Math.sin(r),
           c = Math.cos(r);
         add("box", X + s * 0.12, Y, Z + c * 0.12, 0.34, 1, 0.2, 0xd99a15, r);
-        [0x6e1a14, 0x6e4a12, 0x35ff9a].forEach((lamp, i) =>
-          add("ball", X + s * 0.23, Y + 0.31 - i * 0.31, Z + c * 0.23, 0.21, 0.21, 0.06, lamp, r),
-        );
+        ["red", "amber", "green"].forEach((lamp, i) => {
+          add("ball", X + s * 0.23, Y + 0.31 - i * 0.31, Z + c * 0.23, 0.21, 0.21, 0.06, 0x222222, r);
+          lenses.push([lots.ball.length - 1, lamp]);
+        });
       }
     if (a) blades.push([a, x, y + 4.1, z, a === "Broadway" ? 0.2 : 0.53]);
     if (b) blades.push([b, x, y + 4.4, z, b === "Broadway" ? 0.2 : -1.06]);
@@ -288,6 +291,7 @@ export function furniture(group, data, elevation) {
       if (clear) tree(x, z, 0.3 + rand() * 0.14, pick([0x5f7d38, 0x71893a, 0x55753a]), 1.05);
     }
 
+  let balls;
   for (const [name, list] of Object.entries(lots)) {
     const m = new T.InstancedMesh(
       shapes[name],
@@ -306,6 +310,7 @@ export function furniture(group, data, elevation) {
     });
     m.castShadow = m.receiveShadow = true;
     group.add(m);
+    if (name === "ball") balls = m;
   }
 
   function canvas(w, h, draw) {
@@ -437,4 +442,16 @@ export function furniture(group, data, elevation) {
     clock.rotation.y = ry;
     group.add(clock);
   }
+  // Avenue-facing heads change with the traffic they control.
+  const LIT = { red: [5, 0.25, 0.15], amber: [5, 2.4, 0.2], green: [0.3, 4.4, 2.2] },
+    DARK = { red: [0.14, 0.02, 0.02], amber: [0.14, 0.08, 0.01], green: [0.01, 0.1, 0.06] };
+  let showing;
+  return (t) => {
+    const now = signal("avenue", t);
+    if (now === showing) return;
+    showing = now;
+    for (const [i, lamp] of lenses)
+      balls.setColorAt(i, tint.setRGB(...(lamp === now ? LIT : DARK)[lamp]));
+    balls.instanceColor.needsUpdate = true;
+  };
 }

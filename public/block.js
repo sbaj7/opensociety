@@ -1,6 +1,6 @@
 import * as T from "./three.module.min.js";
 import { markings } from "./markings.js?v=b2";
-import { furniture } from "./plaza.js?v=b4";
+import { furniture } from "./plaza.js?v=b5";
 // The spawn block (5 Ave / Broadway, 22-25 St) from surveyed city geometry.
 // Data: runtime/block.mjs. Everything here is scenery, never shared state.
 export const CURB = 0.13;
@@ -123,6 +123,6 @@ export async function block(scene, look, asphaltMap) {
       new T.MeshLambertMaterial({ color: 0xaaa69f, side: T.DoubleSide }),
     ),
   );
-  furniture(group, data, elevation);
-  return { group, data, contains, elevation };
+  const signals = furniture(group, data, elevation);
+  return { signals, group, data, contains, elevation };
 }

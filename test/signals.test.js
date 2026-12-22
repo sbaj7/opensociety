@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CYCLE, LANES, oneWay, signal, solve } from "../public/signals.js";
+
+test("spawn block traffic queues safely and obeys its signals", () => {
+  for (let t = 0; t < CYCLE; t += 0.25)
+    assert.ok(
+      signal("avenue", t) === "red" || signal("street", t) === "red",
+      `conflicting signals at ${t}`,
+    );
+  LANES.forEach((lane, id) => {
+    const { cars, lines } = solve(lane, id);
+    assert.equal(cars.length, lane.enter.length, `lane ${id} clears`);
+    // Replay two overlapping cycles exactly as the client does.
+    const rate = 4;
+    for (let n = 0; n < CYCLE * rate; n++) {
+      const seen = [];
+      for (const car of cars)
+        for (let age = (n - Math.round(car.t0 * rate) + CYCLE * rate) % (CYCLE * rate); age < car.path.length; age += CYCLE * rate) {
+          seen.push([car.path[age], car.len]);
+          const now = car.path[age] + car.len / 2,
+            next = (car.path[age + 1] ?? car.path[age]) + car.len / 2;
+          for (const [stop, group] of lines)
+            if (now < stop - 0.1 && next >= stop + 0.1)
+              assert.notEqual(signal(group, n / rate), "red", `lane ${id} ran a red at ${n / rate}`);
+        }
+      seen.sort((a, b) => b[0] - a[0]);
+      for (let i = 1; i < seen.length; i++)
+        assert.ok(
+          seen[i - 1][0] - seen[i][0] > (seen[i - 1][1] + seen[i][1]) / 2,
+          `lane ${id} overlap at ${n / rate}`,
+        );
+    }
+  });
+});
+
+test("one-way streets follow the Manhattan grid", () => {
+  assert.ok(oneWay("E 22 ST")[0] > 0);
+  assert.ok(oneWay("W 21 ST")[0] < 0);
+  assert.equal(oneWay("W 23 ST"), null);
+  assert.ok(oneWay("5 AVE")[1] > 0);
+  assert.ok(oneWay("MADISON AVE")[1] < 0);
+});

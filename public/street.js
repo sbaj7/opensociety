@@ -1,4 +1,6 @@
 import { traffic } from "./fleet.js";
+import { heavy } from "./vehicles.js?v=b5";
+import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=b5";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -71,7 +73,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
       },
     };
   }
-  const moving = pool(new T.BoxGeometry(), 2000),
+  const moving = pool(new T.BoxGeometry(), 2400),
     heads = pool(new T.SphereGeometry(0.5, 10, 8), 220),
     props = pool(new T.BoxGeometry(), 8000),
     leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
@@ -89,7 +91,13 @@ export function streets(scene, roads, sun, renderer, car, home) {
         w = (width || (/AVE|BROADWAY|23 ST/.test(name) ? 17 : 9.1)) / 2;
       const point = (s, l) => [x + a * s + b * l, z + b * s - a * l];
       const id = paths.length;
-      paths.push({ x, z, u, v, len, h, w, point, id });
+      const one = oneWay(name),
+        way = one ? Math.sign(one[0] * a + one[1] * b) : 0,
+        // Segments the surveyed block drives itself.
+        local = [0, 0.25, 0.5, 0.75, 1].some((f) =>
+          home.contains(x + (u - x) * f, z + (v - z) * f),
+        );
+      paths.push({ x, z, u, v, len, h, w, point, id, way, local });
       for (let side of [-1, 1]) {
         for (let i = 17; i < len - 12; i += 28) {
           const [X, Z] = point(i, w * side + side * 0.72);
@@ -140,30 +148,77 @@ export function streets(scene, roads, sun, renderer, car, home) {
   props.finish();
   leaves.finish();
   const paint = [0xfab521, 0x43516a, 0xe7e2d9, 0x202433, 0x954431, 0x287381];
+  const trucks = heavy(scene),
+    drive = signalled(),
+    MIX = ["sedan", "taxi", "suv", "sedan", "suv", "van", "taxi", "sedan"],
+    TYPE = { sedan: 0, suv: 1, taxi: 2 },
+    BODY = [0x0f1113, 0xdadcdc, 0x3c4146, 0x8c9194, 0x16243c, 0x5c1318, 0x121416, 0xc9cbca],
+    walks = WALKS.map((ring) => {
+      const road = route([...ring, ring[0]]);
+      return { road, count: Math.ceil(road.length / 9) };
+    });
+  function vehicle(kind, x, z, angle, tint, braking = false) {
+    const type = TYPE[kind];
+    trucks.add(type === undefined ? kind : type === 1 ? "suv" : "car", x, 0, z, angle, tint, braking);
+    if (type !== undefined)
+      cars.add(x, 0, z, angle, kind === "taxi" ? 0xf2a90f : BODY[tint % 8], type);
+  }
+  function person(X, Z, heading, i, s, pos) {
+    if (Math.hypot(X - pos.x, Z - pos.z) > 90) return;
+    const lift = home.elevation(X, Z),
+      jacket = paint[i % 6],
+      skin = [0xc68965, 0x78513e, 0xe1af8c][i % 3];
+    heads.add(X, 1.63 + lift, Z, 0.26, 0.32, 0.28, heading, skin);
+    moving.add(X, 1.14 + lift, Z, 0.42, 0.64, 0.26, heading, jacket);
+    for (let side of [-1, 1]) {
+      let phase = Math.sin(s * 5) * side * 0.53;
+      for (let arm of [true, false]) {
+        const swing = arm ? -phase : phase,
+          l = side * (arm ? 0.264 : 0.115),
+          f = -Math.sin(swing) * 0.32;
+        moving.add(
+          X + l * Math.cos(heading) + f * Math.sin(heading),
+          (arm ? 1.09 : 0.43) + lift,
+          Z - l * Math.sin(heading) + f * Math.cos(heading),
+          arm ? 0.116 : 0.17,
+          arm ? 0.65 : 0.83,
+          0.17,
+          heading,
+          arm ? jacket : 0x28273a,
+          swing,
+        );
+      }
+    }
+  }
   return (pos, build) => {
     sun.position.addVectors(pos, sunOffset);
     sun.target.position.copy(pos);
     sky.position.copy(pos);
     moving.m.count = heads.m.count = 0;
     cars.reset();
+    trucks.begin();
     const time = Date.now() * 0.001;
-    if (build) return;
-    for (const { x, z, u, v, len, h, w, point, id } of paths) {
+    if (build) {
+      // Clear the last street-level frame before the aerial view.
+      cars.finish();
+      trucks.finish();
+      return;
+    }
+    for (const { x, z, u, v, len, h, w, point, id, way, local } of paths) {
       if (
         Math.abs((x + u) / 2 - pos.x) > len / 2 + 140 ||
         Math.abs((z + v) / 2 - pos.z) > len / 2 + 140
       )
         continue;
-      for (let n = 0; n < Math.ceil(len / 48); n++) {
-        const sign = (n + id) % 2 ? 1 : -1;
-        const s = (time * (6 + (id % 5)) + id * 31 + n * 48) % len;
-        const [X, Z] = point(sign === 1 ? s : len - s, -sign * 2.2);
-        const distance = Math.hypot(X - pos.x, Z - pos.z);
-        if (distance < 9 || distance > 125) continue;
-        const angle = h + (sign < 0 ? Math.PI : 0);
-        const tint = paint[(id + n) % paint.length];
-        const type = tint === paint[0] ? 2 : (id + n) % 2;
-        cars.add(X, home.elevation(X, Z), Z, angle, tint, type);
+      for (let n = 0; !local && n < Math.ceil(len / 48); n++) {
+        // One-way streets use both lanes; two-way streets keep right.
+        const sign = way || ((n + id) % 2 ? 1 : -1),
+          lane = way ? (n % 2 ? 1.7 : -1.7) : -sign * 2.2,
+          s = (time * (6 + (id % 5)) + id * 31 + n * 48) % len,
+          [X, Z] = point(sign === 1 ? s : len - s, lane),
+          distance = Math.hypot(X - pos.x, Z - pos.z);
+        if (distance < 4.5 || distance > 150) continue;
+        vehicle(MIX[(id * 3 + n) % 8], X, Z, h + (sign < 0 ? Math.PI : 0), id + n * 3);
       }
       for (let i = 0; i < Math.ceil(len / 15); i++) {
         let sign = (id + i) % 2 ? 1 : -1,
@@ -172,34 +227,34 @@ export function streets(scene, roads, sun, renderer, car, home) {
           sign === 1 ? s : len - s,
           sign * (w + 1.45 + (i % 3) * 0.42),
         );
-        if (Math.hypot(X - pos.x, Z - pos.z) > 68) continue;
-        const lift = home.elevation(X, Z);
-        const heading = h + (sign < 0 ? Math.PI : 0),
-          jacket = paint[(i + id) % 6],
-          skin = [0xc68965, 0x78513e, 0xe1af8c][i % 3];
-        heads.add(X, 1.63 + lift, Z, 0.26, 0.32, 0.28, heading, skin);
-        moving.add(X, 1.14 + lift, Z, 0.42, 0.64, 0.26, heading, jacket);
-        for (let side of [-1, 1]) {
-          let phase = Math.sin(s * 5) * side * 0.53;
-          for (let arm of [true, false]) {
-            const swing = arm ? -phase : phase,
-              l = side * (arm ? 0.264 : 0.115),
-              f = -Math.sin(swing) * 0.32;
-            moving.add(
-              X + l * Math.cos(heading) + f * Math.sin(heading),
-              (arm ? 1.09 : 0.43) + lift,
-              Z - l * Math.sin(heading) + f * Math.cos(heading),
-              arm ? 0.116 : 0.17,
-              arm ? 0.65 : 0.83,
-              0.17,
-              heading,
-              arm ? jacket : 0x28273a,
-              swing,
-            );
-          }
-        }
+        if (!home.contains(X, Z))
+          person(X, Z, h + (sign < 0 ? Math.PI : 0), i + id, s, pos);
       }
     }
+    // The surveyed block: signalled lanes, kerbside cars and walkers.
+    if (Math.hypot(pos.x - 40, pos.z + 79) < 330) {
+      home.signals(time);
+      drive(time, (x, z, angle, { kind, tint }, braking) => {
+        const d = Math.hypot(x - pos.x, z - pos.z);
+        if (d > 4.5 && d < 230) vehicle(kind, x, z, angle, tint, braking);
+      });
+      PARKED.forEach(([x, z, dx, dz], i) =>
+        vehicle(MIX[(i * 5 + 1) % 8], x, z, Math.atan2(dx, dz), i * 5 + 2),
+      );
+      walks.forEach(({ road, count }, k) => {
+        for (let i = 0; i < count; i++) {
+          const way = (i + k) % 2 ? 1 : -1,
+            t = (time * (1.1 + 0.09 * (i % 6)) + i * 11.3 + k * 7) % road.length,
+            s = way > 0 ? t : road.length - t,
+            [x, z] = road.point(s),
+            [u, v] = road.point((s + way * 0.6 + road.length) % road.length),
+            a = Math.atan2(u - x, v - z),
+            off = ((i * 7) % 5) * 0.32;
+          person(x - Math.cos(a) * off, z + Math.sin(a) * off, a, i + k * 4, t, pos);
+        }
+      });
+    }
+    trucks.finish();
     cars.finish();
     moving.finish();
     heads.finish();
