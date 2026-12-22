@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>opensociety · New York</title>
-    <link rel="stylesheet" href="/style.css?v=rules1" />
+    <link rel="stylesheet" href="/style.css?v=touch2" />
   </head>
   <body>
     <main>
@@ -40,14 +40,18 @@
           <div id="hint">WASD or arrows · Space to brake · C camera</div>
         </section>
       </footer>
-      <div id="touch">
-        <button data-key="a">←</button><button data-key="d">→</button
-        ><button data-key="s">↓</button><button data-key="w">↑</button>
+      <div id="touch" role="group" aria-label="Driving controls">
+        <button data-key="a" aria-label="Steer left">←</button>
+        <button data-key="d" aria-label="Steer right">→</button>
+        <button id="camera" aria-label="Switch camera">Camera</button>
+        <button data-key="s" aria-label="Reverse">Rev</button>
+        <button data-key=" " aria-label="Brake">Brake</button>
+        <button data-key="w" aria-label="Accelerate">Gas</button>
       </div>
       <div id="message" role="status" hidden></div>
     </main>
     <script type="module">
-      import("/game.js?v=plate1").catch((e) => {
+      import("/game.js?v=touch2").catch((e) => {
         console.error(e);
         const m = document.getElementById("message");
         m.hidden = false;

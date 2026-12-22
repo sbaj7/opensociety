@@ -8,11 +8,11 @@ import { sky as dome } from "./sky.js?v=cloud1";
 import { grove } from "./trees.js?v=leaf1";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
-export function streets(scene, roads, sun, renderer, car, home) {
+export function streets(scene, roads, sun, renderer, car, home, mobile = false) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.setScalar(mobile ? 768 : 1536);
   Object.assign(sun.shadow.camera, {
     left: -85,
     right: 85,

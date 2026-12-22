@@ -1,3 +1,4 @@
+import { touchDrive } from "./touch-drive.js";
 import { createCurbs } from "./midtown-curbs.js?v=paint2";
 import { districtName } from "./areas.js";
 import { decorateMidtown, removeMidtown } from "./midtown-signs.js";
@@ -14,8 +15,8 @@ import { landmarks, showLandmark } from "./landmarks.js?v=prow1";
 import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
-import { post } from "./post.js?v=sharp1";
-import { streets } from "./street.js?v=activity1";
+import { post } from "./post.js?v=touch2";
+import { streets } from "./street.js?v=touch2";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=grip1";
 
@@ -29,7 +30,8 @@ r.domElement.id = "scene";
 document.body.append(r.domElement);
 if (new URLSearchParams(location.search).get("capture") === "1")
   import("./clip.js").then(({ enableClips }) => enableClips(r.domElement));
-const picture = post(r, new URLSearchParams(location.search).has("cam"));
+const mobile = matchMedia("(any-pointer: coarse), (max-width: 680px), (max-height: 500px)").matches;
+const picture = post(r, new URLSearchParams(location.search).has("cam"), mobile);
 onresize = () => {
   r.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
@@ -174,7 +176,7 @@ const car = vehicles.coupe.coupe(0xc32323);
 scene.add(car, cam);
 let interior, reflect;
 ground.onBeforeRender = shopClock;
-const ambience = streets(scene, roads, sun, r, car, home);
+const ambience = streets(scene, roads, sun, r, car, home, mobile);
 let driverView = new URLSearchParams(location.search).get("view") === "driver",
   chase = world.spawn[2],
   yaw = chase,
@@ -228,21 +230,20 @@ onkeydown = (e) => {
   keys[key] = true;
 };
 onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
+const touch = touchDrive($("touch"));
+$("camera").onclick = () => {
+  driverView = !driverView;
+  $("camera").blur();
+};
 function clearInput() {
+  touch.clear();
   keys = {};
   drag = null;
 }
-for (let b of document.querySelectorAll("[data-key]")) {
-  b.onpointerdown = (e) => {
-    b.setPointerCapture(e.pointerId);
-    keys[b.dataset.key] = true;
-  };
-  b.onlostpointercapture = () => (keys[b.dataset.key] = false);
-}
+window.addEventListener("orientationchange", clearInput);
 function toggle() {
   build = !build;
-  keys = {};
-  drag = null;
+  clearInput();
   focus.copy(car.position);
   document.body.classList.toggle("building", build);
   $("tools").hidden = $("reticle").hidden = !build;
@@ -325,16 +326,17 @@ const fixed = new URLSearchParams(location.search)
   .get("cam")
   ?.split(",")
   .map(Number);
+let lastMap = -Infinity;
 function frame() {
   let dt = Math.min(0.06, clock.getDelta()),
-    k = (a, b) => +!!(keys[a] || keys[b]),
+    k = (a, b) => +!!(keys[a] || keys[b] || touch.held(a)),
     s = k("w", "arrowup") - k("s", "arrowdown"),
     t = k("d", "arrowright") - k("a", "arrowleft");
   const body = session.step(
     dt,
     build ? 0 : s,
     build ? 0 : t,
-    build || keys[" "],
+    build || keys[" "] || touch.held(" "),
   );
   v = body?.speed ?? 0;
   if (body) {
@@ -361,7 +363,7 @@ function frame() {
   }
   else {
     cam.near = 0.15;
-    cam.fov = build ? 65 : 58 + Math.abs(v) * 0.36;
+    cam.fov = build ? 65 : (cam.aspect < .8 ? 74 : 58) + Math.min(16, Math.abs(v) * .36);
     cam.updateProjectionMatrix();
   }
   const target = fixed ? cam.position : build ? focus : pos;
@@ -374,7 +376,8 @@ function frame() {
     cam.position.set(focus.x, zoom, focus.z + zoom * 0.24);
     cam.lookAt(focus);
   } else if (!seated) {
-    cam.position.set(pos.x - dx * 8, pos.y + 3.4, pos.z - dz * 8);
+    const distance = cam.aspect < .8 ? 10.5 : 8;
+    cam.position.set(pos.x - dx * distance, pos.y + (cam.aspect < .8 ? 4.3 : 3.4), pos.z - dz * distance);
     cam.lookAt(pos.x + dx * 5, pos.y + 1.55, pos.z + dz * 5);
   }
   if (fixed) {
@@ -406,6 +409,9 @@ function frame() {
   if (seated) reflect(r, scene, car, cam, yaw, performance.now());
   picture.render(scene, cam);
   $("speed").textContent = Math.round(Math.abs(v) * 2.237);
+  requestAnimationFrame(frame);
+  if (build || (mobile && performance.now() - lastMap < 100)) return;
+  lastMap = performance.now();
   c.fillStyle = "#211f30";
   c.fillRect(0, 0, 170, 150);
   c.save();
@@ -439,6 +445,5 @@ function frame() {
   c.fillStyle = "white";
   c.fillRect(10, 137, 50, 2);
   c.fillText("100 m", 10, 132);
-  requestAnimationFrame(frame);
 }
 frame();

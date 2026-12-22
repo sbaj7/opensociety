@@ -101,7 +101,7 @@ void main(){
 }`;
 
 // `steady` keeps full quality whatever the frame rate, for stills and films.
-export function post(renderer, steady = false) {
+export function post(renderer, steady = false, mobile = false) {
   const size = new T.Vector2(),
     screen = new T.Scene(),
     camera = new T.Camera(),
@@ -156,10 +156,11 @@ export function post(renderer, steady = false) {
   }
   // Quality steps down only as far as needed for smooth driving: first screen
   // sharpness, then the shading and glow.
-  let last = 0, count = 0, late = 0, begun = 0, ratio = 0, limit = steady ? 2 : 1.5, rich = true;
+  let last = 0, count = 0, late = 0, begun = 0, ratio = 0, limit = mobile ? 1.15 : steady ? 2 : 1.5, rich = !mobile;
   const wanted = () => {
     renderer.getSize(size);
     const full = Math.sqrt(MOST_PIXELS / Math.max(1, size.x * size.y));
+    if (mobile) return Math.min(screenRatio(), limit, Math.sqrt(720000 / Math.max(1, size.x * size.y)));
     return Math.max(Math.min(1, screenRatio()), Math.min(screenRatio(), limit, full));
   };
   function pace(now) {
@@ -172,7 +173,8 @@ export function post(renderer, steady = false) {
     if (took > (ratio > 1 ? 21 : 34)) late++;
     if (count < 90) return;
     if (late > 32) {
-      if (ratio > 1) limit = Math.max(1, Math.min(limit, ratio) - 0.5);
+      if (mobile) limit = Math.max(.75, limit - .2);
+      else if (ratio > 1) limit = Math.max(1, Math.min(limit, ratio) - 0.5);
       else rich = false;
     }
     count = late = 0;
@@ -185,7 +187,7 @@ export function post(renderer, steady = false) {
     // Soft effects keep the same cost and width however sharp the frame is.
     const coarseBy = ratio >= 1.5 ? 4 : 2,
       w = Math.max(1, Math.floor(size.x / coarseBy)), h = Math.max(1, Math.floor(size.y / coarseBy));
-    frame.samples = ratio >= 1.5 ? 2 : 4;
+    frame.samples = mobile ? 0 : ratio >= 1.5 ? 2 : 4;
     frame.setSize(size.x, size.y);
     raw.setSize(w, h);
     swap.setSize(w, h);

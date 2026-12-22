@@ -375,3 +375,43 @@ em {
     padding: 9px;
   }
 }
+
+@media (any-pointer: coarse), (max-width: 680px), (max-height: 500px) {
+  body { overscroll-behavior: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  header, nav { top: max(10px, env(safe-area-inset-top)); }
+  header, footer, #touch { left: max(12px, env(safe-area-inset-left)); }
+  nav, #touch { right: max(12px, env(safe-area-inset-right)); }
+  header b { font-size: 19px; }
+  nav > button { min-height: 40px; padding: 7px 9px; font-size: 12px; touch-action: manipulation; }
+  body:not(.building) #touch { display: flex; }
+  #touch { bottom: max(14px, env(safe-area-inset-bottom)); gap: clamp(4px,1.5vw,10px); align-items: end; }
+  #touch button {
+    width: clamp(49px,15.7vw,76px); height: clamp(60px,17vw,80px);
+    padding: 0; font-size: 14px; font-weight: 750; border-radius: 18px;
+    background: #101821dc; border: 1px solid #ffffff75; -webkit-tap-highlight-color: transparent;
+  }
+  #touch [data-key="a"], #touch [data-key="d"] { font-size: 28px; }
+  #touch [data-key="s"] { margin-left: auto; }
+  #touch [data-key="w"] { color: #0c2522; background: #79ead3; height: clamp(72px,21vw,94px); }
+  #touch [data-key=" "] { color: #ffb6a2; }
+  #touch #camera { position: absolute; right: 0; bottom: 106px; height: 44px; width: 76px; font-size: 12px; }
+  #touch button[data-held] { transform: translateY(3px); color: #122129; background: white; }
+  footer { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px); gap: 8px; }
+  #map { width: 64px; border-radius: 10px; }
+  #hint { display:none; }
+  section {font-size: 10px; letter-spacing: .6px}
+  em {font-size: 29px}
+  #message { bottom: 40%; pointer-events: none; }
+  #notice { right: max(12px, env(safe-area-inset-right)); bottom: 48%; }
+  #playbar, #tools { top: calc(max(10px, env(safe-area-inset-top)) + 50px); }
+}
+@media (max-width: 490px) {
+  nav { top: calc(max(10px, env(safe-area-inset-top)) + 43px); flex-wrap: wrap; justify-content: end; left: 8px; }
+  #playbar, #tools { top: calc(max(10px, env(safe-area-inset-top)) + 90px); }
+}
+@media (max-height: 500px) {
+  footer { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 90px); }
+  #map {width: 52px}
+  #district { display:none; }
+  #touch #camera { bottom: 101px; }
+}
