@@ -438,15 +438,27 @@ export function coupe(color = 0x0aadb3) {
       const w = wheel.clone();
       w.position.set(x, 0.355, z);
       w.userData.wheel = true;
+      w.userData.hub = [x, 0.355, z];
+      w.userData.spin = 0;
       w.rotation.order = "YXZ";
       car.add(w);
     }
   return car;
 }
+// The car group tilts around its suspension in YXZ order. Cancel only the
+// body pitch and roll at the hubs, retaining world heading and road elevation.
+const tilt = new T.Euler(0, 0, 0, "YXZ");
+const inverseTilt = new T.Quaternion();
 export function rollWheels(car, body, dt) {
-  for (const w of car.children)
-    if (w.userData.wheel) {
-      w.rotation.x -= (dt * body.speed) / 0.35;
-      if (w.position.z < 0) w.rotation.y = body.steer;
-    }
+  tilt.set(body.pitch ?? 0, 0, body.roll ?? 0);
+  inverseTilt.setFromEuler(tilt).invert();
+  for (const w of car.children) {
+    if (!w.userData.wheel) continue;
+    const hub = w.userData.hub;
+    w.userData.spin =
+      (w.userData.spin - (dt * body.speed) / 0.35) % (2 * Math.PI);
+    w.position.fromArray(hub).applyQuaternion(inverseTilt);
+    w.rotation.set(w.userData.spin, hub[2] < 0 ? body.steer : 0, 0, "YXZ");
+    if (tilt.x || tilt.z) w.quaternion.premultiply(inverseTilt);
+  }
 }

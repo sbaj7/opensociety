@@ -118,3 +118,24 @@ test("all four bumper corners meet their fenders within one millimetre", () => {
         }
     }
 });
+test("suspension lets the chassis lean and dive without raising or tipping wheels", () => {
+  const template = coupe();
+  const point = new T.Vector3();
+  for (const car of [template, template.clone()]) {
+    car.position.y = 2.7;
+    for (const pitch of [-0.035, 0, 0.035])
+      for (const roll of [-0.055, 0, 0.055]) {
+        car.rotation.set(pitch, 2.3, roll, "YXZ");
+        rollWheels(car, { pitch, roll, steer: 0.21, speed: 18 }, 0.016);
+        car.updateMatrixWorld();
+        for (const wheel of car.children.filter((m) => m.userData.wheel)) {
+          point.setFromMatrixPosition(wheel.matrixWorld);
+          assert.ok(Math.abs(point.y - car.position.y - 0.355) < 1e-6);
+          point.setFromMatrixColumn(wheel.matrixWorld, 0);
+          assert.ok(Math.abs(point.y) < 1e-6);
+          const angle = 2.3 + (wheel.userData.hub[2] < 0 ? 0.21 : 0);
+          assert.ok(Math.abs(point.x - Math.cos(angle)) < 1e-6);
+        }
+      }
+  }
+});
