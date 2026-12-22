@@ -17,7 +17,7 @@ import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=sharp1";
 import { streets } from "./street.js?v=activity1";
 const world = await (await fetch("/world.json")).json();
-import { connect, orient, turnDelta } from "./online.js?v=orient1";
+import { connect, orient, turnDelta } from "./online.js?v=grip1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),

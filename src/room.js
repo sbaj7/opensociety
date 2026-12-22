@@ -245,7 +245,7 @@ export class Room {
       return;
     }
     try {
-      const { gas, turn, brake, reset, select, action, join, key } =
+      const { gas, turn, brake, reset, select, factory, action, join, key } =
         JSON.parse(msg);
       if (join !== undefined) {
         this.programs.join(c, join);
@@ -269,6 +269,7 @@ export class Room {
       if (select !== undefined) {
         if (select === "" || this.modules.has(select)) {
           c.player.module = select;
+          c.factory = factory === true && select === "tideglass";
           c.last = Date.now();
         }
         return;
@@ -299,11 +300,15 @@ export class Room {
       const input = now - c.last > 700 ? [0, 0, true] : c.input;
       c.player.braking = input[2] || input[0] * c.player.speed < 0;
       if (c.manual) continue;
+      // Keep the factory coupe's geometry on initial spawn. Explicitly
+      // selected programs and subsequent live revisions own their handling.
+      const mod = this.modules.get(c.player.module);
+      const stock = c.factory && mod?.entry.rev === 1 && mod.entry.parts.length === 84;
       advance(
         c.player,
         input,
         this.latest,
-        this.modules.get(c.player.module)?.run,
+        stock ? undefined : mod?.run,
       );
     }
     if (++this.frame % 2 === 0 && this.programs.items.size)

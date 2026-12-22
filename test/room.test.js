@@ -78,3 +78,30 @@ test("hot publication, program execution, stale writes, validation and reopen", 
     db.close();
   }
 });
+
+test("factory handling leaves selected vehicles and new agent revisions in control", async () => {
+  const {default: design} = await import("../evidence/tideglass.json", {with:{type:"json"}});
+  const db = new DatabaseSync(":memory:");
+  const room = new Room((q,...p)=>db.prepare(q).all(...p));
+  const a={send(){}}, b={send(){}};
+  try {
+    assert.equal(room.publish({...design,expectedRev:0}).rev,1);
+    for (const socket of [a,b]) {
+      room.join(socket);
+      room.message(socket,JSON.stringify({select:"tideglass",factory:socket===a}));
+      room.message(socket,JSON.stringify({gas:1,turn:0,brake:false}));
+    }
+    room.tick();
+    const initial = room.clients.get(a).player, selected = room.clients.get(b).player;
+    assert.ok(initial.speed > .2 && initial.speed < .22);
+    assert.ok(selected.speed > .4);
+    assert.equal(room.publish({...design,expectedRev:1,step:{speed:3}}).rev,2);
+    room.tick();
+    assert.equal(initial.speed,3);
+    assert.equal(selected.speed,3);
+  } finally {
+    room.leave(a);
+    room.leave(b);
+    db.close();
+  }
+});

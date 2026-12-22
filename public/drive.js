@@ -39,7 +39,8 @@ export function drive(body, throttle, turn, handbrake, dt) {
   else if (throttle > 0)
     accel = Math.min(TRACTION, POWER / (MASS * Math.max(speed, 1)));
   else if (throttle < 0) accel = speed < REVERSE_MAX ? -3 : 0;
-  let resist = DRAG * v * v + ROLLING + (throttle === 0 ? ENGINE_BRAKE : 0);
+  let resist = DRAG * v * v + ROLLING;
+  if (throttle === 0 && speed) accel = -dir * Math.min(ENGINE_BRAKE, speed / dt);
   if (handbrake) resist += 0.5 * MU * G; // rear axle locked
 
   // Lateral: kinematic yaw from the bicycle model, capped by front grip.
@@ -49,9 +50,15 @@ export function drive(body, throttle, turn, handbrake, dt) {
   if (handbrake && speed > 4)
     // Locked rears lose lateral grip: the tail steps out and the car rotates.
     omega = clamp(kinematic * 1.6, grip * 2.2);
-  // Scrubbing tyres past the limit costs speed.
-  resist += Math.max(0, Math.abs(kinematic) - grip) * speed * 0.35;
-
+  // The tyre contact patch shares one force budget between acceleration,
+  // braking and cornering. Aerodynamic drag is external to that budget.
+  // A locked rear axle can rotate the body faster than the travel direction.
+  const scrub = Math.max(0, Math.abs(kinematic) - grip) * speed * 0.35;
+  accel -= dir * Math.min(scrub, speed / dt);
+  if (!handbrake) {
+    const demand = Math.hypot(accel, omega * v);
+    if (demand > MU * G) accel *= MU * G / demand;
+  }
   let next = v + accel * dt;
   const drop = resist * dt;
   if (Math.abs(next) <= drop || (braking && Math.sign(next) !== dir))
@@ -59,14 +66,27 @@ export function drive(body, throttle, turn, handbrake, dt) {
   else next -= Math.sign(next) * drop;
   body.speed = Math.max(-REVERSE_MAX, Math.min(TOP, next));
 
+  if (!handbrake) {
+    const lateralLimit = Math.sqrt(Math.max(0, (MU*G)**2 - accel**2));
+    omega = clamp(omega, lateralLimit / Math.max(Math.abs(body.speed), 2));
+  }
   body.heading += omega * dt;
   const lateral = omega * body.speed;
   const slipTarget = handbrake
     ? clamp(omega * 0.42, 0.65)
     : clamp((lateral / (MU * G)) * 0.06, 0.08);
   body.slip += (slipTarget - body.slip) * ease(handbrake ? 2.2 : 5, dt);
-  // Suspension: ~3 deg roll and ~2 deg pitch per g.
-  body.roll += (clamp(lateral / G, 1.2) * 0.055 - body.roll) * ease(8, dt);
-  const longitudinal = (body.speed - v) / dt;
-  body.pitch += (clamp(longitudinal / G, 1) * 0.035 - body.pitch) * ease(8, dt);
+  // Damped suspension response, integrated in small steps at the 20 Hz
+  // server rate. The body settles after a steering or brake release.
+  const roll = clamp(lateral / G, 1.2) * .055;
+  const pitch = clamp((body.speed - v) / (dt * G), 1) * .035;
+  const steps = Math.ceil(dt / .01), h = dt / steps;
+  body.rollRate ??= 0;
+  body.pitchRate ??= 0;
+  for (let i = 0; i < steps; i++) {
+    body.rollRate += (100 * (roll - body.roll) - 13 * body.rollRate) * h;
+    body.pitchRate += (144 * (pitch - body.pitch) - 16 * body.pitchRate) * h;
+    body.roll += body.rollRate * h;
+    body.pitch += body.pitchRate * h;
+  }
 }

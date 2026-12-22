@@ -18,7 +18,7 @@ export function indexLot(lot) {
 for (const lot of lots.values()) indexLot(lot);
 export function spawn() {
   const [x, z, heading] = world.spawn;
-  return { x, z, heading, speed: 0, steer: 0, pitch: 0, roll: 0, slip: 0 };
+  return { x, z, heading, speed: 0, steer: 0, pitch: 0, roll: 0, rollRate: 0, pitchRate: 0, slip: 0 };
 }
 // Car footprint probes, metres forward and right of the centre: a 4.5 m x
 // 1.9 m sedan, matching the rendered model.

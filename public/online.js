@@ -35,9 +35,11 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
     pose,
     old = "",
     sent = 0;
-  let wanted = new URLSearchParams(location.search).get("drive") ?? "tideglass";
+  const requested = new URLSearchParams(location.search).get("drive");
+  let wanted = requested ?? "tideglass", factory = requested === null;
   const models = catalog(car, (select) => {
     wanted = select;
+    factory = false;
     if (ws.readyState === 1) ws.send(JSON.stringify({ select }));
   });
   onVehicleChange("coupe", (mod) => {
@@ -74,7 +76,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
         id = m.self;
         m.modules.forEach((entry) => models.register(entry));
         if (m.modules.some((e) => e.id === wanted))
-          ws.send(JSON.stringify({ select: wanted }));
+          ws.send(JSON.stringify({ select: wanted, factory }));
         revision = m.revision;
         m.snapshot.forEach(apply);
         old = "";
