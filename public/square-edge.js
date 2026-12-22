@@ -1,13 +1,13 @@
 import * as T from "./three.module.min.js";
-import { grove } from "./trees.js?v=leaf1";
+import { grove } from "./trees.js?v=leaf2";
 
 // Scenic placements in metres, not a survey. Last column is tree height.
 // The long side of each bed follows the curb, with a seat facing the road.
 export const beds=[
-  [82,-167.6,.48,9.7],[85.9,-174.8,.48,11.5],[90,-182.6,.48,8.9],
+  [82,-167.6,.48,11.6],[85.9,-174.8,.48,7.8],[90,-182.6,.48,13.9],
   [94,-190,.48,12],[79,-183.5,.48,8.3],[91.5,-199,.48,10],
-  [106,-158,3.63,10.8],[102.1,-150.6,3.63,12.7],[98,-143,3.63,9.8],
-  [95.7,-134,3.12,12.2],[96,-126,3.12,9.4]
+  [106,-158,3.63,8.4],[102.1,-150.6,3.63,14.5],[98,-143,3.63,8.1],
+  [95.7,-134,3.12,13.3],[96,-126,3.12,9.4]
 ];
 export function squareEdge(group,add,floor){
   const crowns=[],shrubs=[],shade=[];
@@ -32,7 +32,12 @@ export function squareEdge(group,add,floor){
       part(.82+j*.09,.46,0,.048,.08,2.35,wood);
       if(j<4)part(.87-j*.014,.588+j*.101,0,.09,.04,2.35,wood,.14);
     }
-    crowns.push([x,y+.48,z,h,[0x779342,0x9bab44,0x63853b][crowns.length%3]]);
+    // Stagger the trunks inside their four-metre beds, keeping the seat and
+    // path clear. Some trees are just starting to turn gold.
+    const index=crowns.length, offset=1.24*Math.sin(index*2.68+.82);
+    const foliage=[0x708c40,0xd7a339,0x508868,0x96a948,0xa4753e,0x698845,
+      0x98a144,0x607f37,0xc58a33,0x458367,0x96a853];
+    crowns.push([x+s*offset,y+.48,z+c*offset,h,foliage[index]]);
     shade.push([x,y,z,a,5,7],[x,y,z,a,10,10]);
     for(let j=0;j<14;j++){
       const u=(j%2?1:-1)*(.26+rand()*.21), w=(Math.floor(j/2)-3)*.595;
@@ -45,7 +50,7 @@ export function squareEdge(group,add,floor){
       }
     }
   }
-  group.add(grove(crowns,{cards:450,size:.14,variants:3}),grove(shrubs,{cards:52,size:.25,variants:2}));
+  group.add(grove(crowns,{cards:450,size:.137,variants:4}),grove(shrubs,{cards:52,size:.25,variants:2}));
   const patches=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-Math.PI/2),new T.ShaderMaterial({
     transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-8,
     vertexShader:`varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,

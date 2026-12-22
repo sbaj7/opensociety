@@ -10,13 +10,13 @@ import { asphalt } from "./asphalt.js";
 import { measure } from "./street-level.js?v=town1";
 import { shopClock } from "./shopfront.js?v=town1";
 import { surfaces } from "./textures.js?v=asphalt1";
-import { block } from "./block.js?v=edge3";
-import { landmarks, showLandmark } from "./landmarks.js?v=msw1";
-import { LOOKS, MODELS } from "./neighbours.js?v=town1";
+import { block } from "./block.js?v=park4";
+import { landmarks, showLandmark } from "./landmarks.js?v=park4";
+import { LOOKS, MODELS } from "./neighbours.js?v=park4";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=rain1";
-import { streets } from "./street.js?v=edge3";
+import { streets } from "./street.js?v=park4";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=grip1";
 

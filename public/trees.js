@@ -10,29 +10,59 @@ const random = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
+// Nearby trees distribute leaves around individual branch ends. Each
+// silhouette has its own spread, fork height, and degree of upright growth.
+function structure(seed) {
+  const rand=random(seed+631), profile=(seed-3)/17;
+  const [spread,base,rise,radius]=[
+    [.31,.54,.24,.155], // broad, spreading
+    [.15,.52,.32,.126], // narrow, upright
+    [.245,.63,.19,.147], // vase
+    [.36,.59,.17,.154], // wide, high canopy
+  ][profile] ?? [.26,.55,.26,.14];
+  const limbs=[];
+  for(let i=0;i<10;i++){
+    const a=2.4*i+rand()*.51, t=i/10;
+    const d=spread*(1-.77*t*t)*(.72+.39*rand());
+    const y=base+rise*t+.09*(rand()-.5);
+    const r=radius*(.78+.46*rand());
+    limbs.push({x:d*Math.cos(a), y, z:d*Math.sin(a), r, warmth:.83+rand()*.40});
+  }
+  limbs.push({x:.04,y:.86,z:0,r:radius,warmth:1.11});
+  return limbs;
+}
+
 export function crown(seed, cards, size) {
+  const tips=cards>=300 ? structure(seed) : null;
   const rand = random(seed), pos = [], normal = [], uv = [], shade = [], index = [];
   const lumps = Array.from({ length: 7 }, () => [rand() * 6.283, rand() * 1.5 - 0.6, 0.55 + rand() * 0.45]);
   const o = new T.Object3D(), v = new T.Vector3();
   for (let i = 0; i < cards; i++) {
     const a = rand() * 6.283, up = Math.min(1, rand() * 1.9 - 0.8), flat = Math.sqrt(Math.max(0, 1 - up * up)),
       dir = new T.Vector3(Math.cos(a) * flat, up, Math.sin(a) * flat);
-    // Boughs push the outline out in places.
-    let bulge = 0.76;
-    for (const [la, lu, lift] of lumps) {
-      const f = Math.sqrt(Math.max(0, 1 - lu * lu)),
-        near = Math.max(0, dir.x * Math.cos(la) * f + dir.y * lu + dir.z * Math.sin(la) * f);
-      bulge = Math.max(bulge, 0.76 + 0.32 * lift * near ** 7);
-    }
     const k = 0.4 + 0.6 * Math.cbrt(rand());
-    o.position.set(dir.x * 0.385 * k * bulge, CENTRE + dir.y * (dir.y < 0 ? 0.31 : 0.36) * k * bulge, dir.z * 0.385 * k * bulge);
+    const tip=tips?.[i%tips.length];
+    if(tip){
+      const r=k*tip.r;
+      o.position.set(tip.x+r*dir.x, tip.y+r*dir.y, tip.z+r*dir.z);
+    }else{
+      // Lower detail trees and shrubs share a single continuous envelope.
+      let bulge = 0.76;
+      for (const [la, lu, lift] of lumps) {
+        const f = Math.sqrt(Math.max(0, 1 - lu * lu)),
+          near = Math.max(0, dir.x * Math.cos(la) * f + dir.y * lu + dir.z * Math.sin(la) * f);
+        bulge = Math.max(bulge, 0.76 + 0.32 * lift * near ** 7);
+      }
+      o.position.set(dir.x * 0.385 * k * bulge, CENTRE + dir.y * (dir.y < 0 ? 0.31 : 0.36) * k * bulge, dir.z * 0.385 * k * bulge);
+    }
     // Sprays hang roughly flat to the crown surface, tipping down.
     o.rotation.set(rand() * 1.5 - 0.95 - up * 0.7, Math.PI / 2 - a + rand() * 1.2 - 0.6, rand() * 6.283, "YXZ");
     o.scale.setScalar(size * (0.75 + rand() * 0.5));
     o.updateMatrix();
     const out = o.position.clone().setY((o.position.y - CENTRE) * 0.95 + 0.05).normalize(),
       light = (0.42 + 0.58 * k ** 2) * (0.86 + 0.16 * up) * (0.86 + rand() * 0.28),
-      warm = 0.94 + rand() * 0.14, base = pos.length / 3;
+      warm = (0.94 + rand() * 0.14)*(tip?.warmth ?? 1), base = pos.length / 3;
+    if(tip) out.lerp(dir,.43).normalize();
     for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
       v.set(x, y, 0).applyMatrix4(o.matrix);
       pos.push(v.x, v.y, v.z);
@@ -52,7 +82,7 @@ export function crown(seed, cards, size) {
 }
 
 // Tapered trunk with a flared foot and limbs reaching into the crown.
-export function trunk(seed) {
+export function trunk(seed, detailed=false) {
   const rand = random(seed), pos = [], normal = [], index = [], SIDES = 7;
   function limb(points) {
     const start = pos.length / 3;
@@ -71,7 +101,16 @@ export function trunk(seed) {
   }
   const lean = () => (rand() - 0.5) * 0.02, mx = lean(), mz = lean();
   limb([[0, -0.01, 0, 0.026], [0, 0.03, 0, 0.0175], [mx, 0.24, mz, 0.0145], [mx * 1.5, 0.42, mz * 1.5, 0.011], [mx * 2, 0.72, mz * 2, 0.003]]);
-  for (let i = 0; i < 6; i++) {
+  if(detailed){
+    for(const [i,{x,y,z}] of structure(seed).entries()){
+      const h=.26+i*.021, bend=lean()*3;
+      const mid=[x*.53+bend,h+(y-h)*.42,z*.53-bend,.0057];
+      limb([[mx*h/.26,h,mz*h/.26,.009],mid,
+        [x*.91,h+(y-h)*.7,z*.87,.0037],[x,y,z,.001]]);
+      // A smaller fork opens into the other side of the same leaf mass.
+      limb([[mid[0],mid[1],mid[2],.0035],[x*.74-z*.32,y-.055,z*.74+x*.32,.001]]);
+    }
+  } else for (let i = 0; i < 6; i++) {
     const a = i * 1.05 + rand(), y = 0.3 + rand() * 0.12, far = 0.15 + rand() * 0.07;
     limb([[mx, y, mz, 0.008], [Math.cos(a) * far * 0.5, y + 0.12, Math.sin(a) * far * 0.5, 0.0055], [Math.cos(a) * far, y + 0.3, Math.sin(a) * far, 0.0016]]);
   }
@@ -175,7 +214,7 @@ export function grove(list, { cards = 90, size = 0.2, variants = 3, cell = 0 } =
     if (!lots.has(key)) lots.set(key, { kind, mine: [] });
     lots.get(key).mine.push(t);
   });
-  const shapes = Array.from({ length: variants }, (_, k) => [crown(k * 17 + 3, cards, size), trunk(k * 31 + 9)]);
+  const shapes = Array.from({ length: variants }, (_, k) => [crown(k * 17 + 3, cards, size), cards>=300 ? trunk(k*17+3,true) : trunk(k * 31 + 9)]);
   for (const { kind, mine } of lots.values()) {
     const wood = mine.filter((t) => !t[5]),
       leaves = new T.InstancedMesh(shapes[kind][0], material, mine.length),
@@ -184,10 +223,13 @@ export function grove(list, { cards = 90, size = 0.2, variants = 3, cell = 0 } =
     mine.forEach(([x, y, z, h, tone, bare], i) => {
       o.position.set(x, y, z);
       o.rotation.set(0, rand() * 6.283, 0);
-      o.scale.set(h * (0.92 + rand() * 0.16), h, h * (0.92 + rand() * 0.16));
+      const width=cards>=300 ? .76+rand()*.49 : 1;
+      o.scale.set(h * width * (0.92 + rand() * 0.16), h, h * width * (0.92 + rand() * 0.16));
       o.updateMatrix();
       leaves.setMatrixAt(i, o.matrix);
-      leaves.setColorAt(i, tint.set(tone).multiplyScalar(1.25 + rand() * 0.35));
+      tint.set(tone).multiplyScalar(1.25 + rand() * 0.35);
+      if(cards>=300) tint.offsetHSL((rand()-.55)*.052,0,(rand()-.4)*.065);
+      leaves.setColorAt(i,tint);
       if (!bare) stems.setMatrixAt(n++, o.matrix);
     });
     for (const m of [leaves, stems]) {

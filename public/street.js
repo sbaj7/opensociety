@@ -5,7 +5,7 @@ import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd, sitting, standing } from "./people.js?v=sit1";
 import { sky as dome } from "./sky.js?v=cloud1";
-import { grove } from "./trees.js?v=leaf1";
+import { grove } from "./trees.js?v=leaf2";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home, mobile = false) {

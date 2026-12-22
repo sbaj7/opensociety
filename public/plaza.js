@@ -1,8 +1,8 @@
-import {squareEdge} from "./square-edge.js";
+import {squareEdge} from "./square-edge.js?v=leaf2";
 import { mountPlazaPart } from "./plaza-live.js";
 import * as garden from "./plaza-garden.js";
 import * as kiosks from "./plaza-kiosks.js";
-import { grove } from "./trees.js?v=leaf1";
+import { grove } from "./trees.js?v=leaf2";
 import * as T from "./three.module.min.js";
 import { outfit } from "./people.js?v=sit1";
 import { signal } from "./signals.js?v=exit1";

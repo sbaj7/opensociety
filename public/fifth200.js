@@ -1,3 +1,4 @@
+import { market } from "./fifth-market.js";
 import * as T from "./three.module.min.js";
 import { masonry, straight } from "./masonry.js?v=town1";
 // 200 Fifth Avenue (1909), lot 245862: survey outline and height, with bays,
@@ -23,6 +24,7 @@ export function fifth200(renderer) {
     }),
     { group, mats, put, P, wall, opening, stamp, slab } = kit;
   mats.metal.color.set(0x16211d); // dark green shopfronts
+  const decorate = market(kit,renderer);
   const n = OUTLINE.length,
     edges = OUTLINE.map((p, i) => straight(p, OUTLINE[(i + 1) % n]));
 
@@ -103,9 +105,7 @@ export function fifth200(renderer) {
         opening(f, u, u + w, 0, SHOP, { c, w: clear, sill: 0.3, head: 5.75, mat: "base", row: 3, deep: 0.75 });
         stamp("block", f, c, -0.35, 4.95, clear, 0.75, 0.5, "metal");
         for (const k of [-1, 1]) stamp("block", f, c + k * (clear / 2 - 0.14), -0.4, 2.9, 0.28, 5.4, 0.4, "metal");
-        const a = c - clear / 2 + 0.1, b = c + clear / 2 - 0.1, flat = [[0, 0], [0, 1], [1, 1], [1, 0]];
-        put("metal", [P(f, a, 1.35, 3.45), P(f, a, -0.1, 4.5), P(f, b, -0.1, 4.5), P(f, b, 1.35, 3.45)], flat);
-        put("metal", [P(f, a, 1.35, 3.15), P(f, a, 1.35, 3.45), P(f, b, 1.35, 3.45), P(f, b, 1.35, 3.15)], flat);
+        if(e>=4 && e<=7) decorate(f,e,i,c,clear);
         // Third-storey triplet between engaged columns.
         const third = clear / 3;
         wall(f, u, c - clear / 2, SHOP, BASE, "base", 0, 0);
