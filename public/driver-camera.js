@@ -48,5 +48,16 @@ export function cockpit(camera) {
   );
   stripe.rotation.z = Math.PI / 2 - 0.028;
   wheel.add(stripe);
+  // Render the cabin over the clipped exterior, including front tyres.
+  // Keep the car intact for shadows, reflections and the chase camera.
+  for (const mat of [leather, seam]) {
+    mat.transparent = true;
+    mat.depthTest = false;
+    mat.depthWrite = false;
+  }
+  root.renderOrder = 100;
+  [dash, lip, piping, wheel, stripe].forEach((mesh, index) => {
+    mesh.renderOrder = 100 + index;
+  });
   return { root, wheel };
 }

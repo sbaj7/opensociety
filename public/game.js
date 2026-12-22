@@ -1,4 +1,4 @@
-import { cockpit, driverCamera } from "./driver-camera.js";
+import { cockpit, driverCamera } from "./driver-camera.js?v=2";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
