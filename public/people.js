@@ -188,7 +188,9 @@ void pose(inout vec3 p, inout vec3 n) {
     swing(p, n, vec2(0.94, 0.0), -a.x * (1.0 - smoothstep(0.86, 1.0, y)));
   } else if (y < 0.96 && tag.x < 1.5) {
     // Coat hems are pushed out in front and behind by the leg beneath.
-    float reach = sin(mix(legs.z, legs.x, smoothstep(-0.07, 0.07, p.x)));
+    float thigh = mix(legs.z, legs.x, smoothstep(-0.07, 0.07, p.x)), reach = sin(thigh);
+    // Sitting folds the hem up into the lap.
+    p.y += (0.96 - y) * (1.0 - cos(thigh));
     p.z += 1.15 * (0.96 - y) * (p.z > 0.0 ? max(0.0, reach) : min(0.0, reach));
   }
   p.y += arms.z;
@@ -200,6 +202,43 @@ const SKINS = [0xe8b998, 0xd9a07a, 0xc68863, 0x9c6644, 0x74472f, 0x4f3023, 0xf0c
   HAIRS = [0x14100e, 0x2a1b13, 0x4a2f1d, 0x7a5531, 0x8d8a86, 0x0c0a0a, 0xa87c46],
   BAGS = [0x1a1a1c, 0x6b4427, 0x27374a, 0x8c2f2a, 0xc6b391];
 const KINDS = ["jacket", "coat", "hood"], NEAR = 26;
+
+const hash = (i, k) => {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+export const outfit = (i) => KINDS[Math.floor(hash(i, 1) * 3)];
+// Poses for people who are not walking, in the gait's own units. `t` keeps
+// hands and shoulders moving a little so nobody looks frozen.
+export function sitting(t, i) {
+  const thigh = 1.44, reading = hash(i, 11) > 0.5;
+  return (_, side, out) => {
+    const shin = side * (hash(i, 12) - 0.5) * 0.5 - 0.06;
+    out.hip = 0.105 + 0.44 * (Math.cos(thigh) + Math.cos(0.12));
+    out.knee = 0.44 * Math.sin(thigh);
+    out.height = out.hip - 0.44 * Math.cos(thigh);
+    out.foot = out.knee + 0.44 * Math.sin(shin);
+    out.ankle = out.height - 0.44 * Math.cos(shin);
+    // Hands on the table, or in the lap.
+    out.arm = (reading ? 0.74 : 0.42) + 0.05 * Math.sin(t * 0.9 + i * 2 + side);
+    return out;
+  };
+}
+export function standing(t, i, talking) {
+  // Friends take turns: one talks with their hands while the rest listen.
+  const turn = talking ? Math.max(0, Math.sin(t * 0.45 + i * 2.1)) : 0;
+  return (_, side, out) => {
+    const step = side * 0.035;
+    out.ankle = 0.105;
+    out.hip = 0.982;
+    out.foot = step;
+    out.knee = step / 2 + 0.012;
+    out.height = 0.5435;
+    out.arm = 0.06 + 0.02 * Math.sin(t * 0.8 + i) +
+      turn * (side > 0 ? 0.42 + 0.16 * Math.sin(t * 3.1 + i) : 0.18);
+    return out;
+  };
+}
 
 export function crowd(scene, capacity = 120) {
   const material = new T.MeshStandardMaterial({ roughness: 0.86, envMapIntensity: 0.8 }),
@@ -238,10 +277,6 @@ tone = tag.x < 0.5 ? cSkin : tag.x < 1.5 ? cTop : tag.x < 2.5 ? cBottom : tag.x 
     scene.add(m);
     return m;
   }));
-  const hash = (i, k) => {
-    const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
   return {
     begin() {
       for (const m of meshes) m.count = 0;

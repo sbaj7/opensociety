@@ -1,8 +1,8 @@
 import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
-import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=react1";
+import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=sit1";
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
-import { crowd } from "./people.js?v=stance1";
+import { crowd, sitting, standing } from "./people.js?v=sit1";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -232,6 +232,11 @@ export function streets(scene, roads, sun, renderer, car, home) {
       PARKED.forEach(([x, z, dx, dz], i) =>
         vehicle(MIX[(i * 5 + 1) % 8], x, z, Math.atan2(dx, dz), i * 5 + 2),
       );
+      for (const { x, y, z, heading, id, sit, talking } of home.people) {
+        const d = Math.hypot(x - pos.x, z - pos.z);
+        if (d < 90)
+          people.add(x, y, z, heading, id, 0, d, sit ? sitting(time, id) : standing(time, id, talking));
+      }
       for (const { path, way, speed, phase, id } of walks) {
         const travelled = time * speed + phase;
         const [x, z, heading] = path.at(way * travelled, way);

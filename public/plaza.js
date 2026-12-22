@@ -1,5 +1,6 @@
 import * as T from "./three.module.min.js";
-import { signal } from "./signals.js?v=react1";
+import { outfit } from "./people.js?v=sit1";
+import { signal } from "./signals.js?v=sit1";
 // Flatiron plaza furniture. Positions are metres, read from current aerial
 // imagery; street trees come from the city census in block.json. Park canopy
 // is approximate. Scenery only: nothing here collides or is shared state.
@@ -44,6 +45,42 @@ const LAMPS = [
   [52.4, -84, -0.9, -0.5], [13, 6.4, -0.9, -0.5], [27, -19.4, -0.9, -0.5],
 ];
 
+// People standing about: groups in conversation [x, z, how many], and lines
+// at the two kiosk windows [window x, z, step away x, z, how many].
+export const CHATS = [
+  [66.6, -75.6, 3], [70.4, -94.6, 2], [57, -34.6, 2], [51.4, -5.6, 3],
+  [72.4, -113.9, 2],
+];
+export const LINES = [
+  [50.5, -14.6, -0.98, -0.18, 3], [72.1, -111.8, -0.96, 0.28, 3],
+];
+// Everyone who is not walking: { x, z, heading, id, sit, talking }.
+export function lingering(chairs) {
+  const people = [];
+  let id = 5000;
+  const next = (ok = () => true) => {
+    do id++; while (!ok(outfit(id)));
+    return id;
+  };
+  chairs.forEach(({ x, z, turn }, i) => {
+    // A little over half the chairs are taken, never with a backpack on.
+    if ((i * 7) % 12 < 5) return;
+    people.push({
+      x: x + Math.sin(turn) * 0.06, z: z + Math.cos(turn) * 0.06,
+      heading: turn + Math.PI, id: next((kind) => kind !== "hood"), sit: true,
+    });
+  });
+  for (const [x, z, n] of CHATS)
+    for (let k = 0; k < n; k++) {
+      const a = x + (k / n) * Math.PI * 2, r = n > 2 ? 0.62 : 0.5;
+      people.push({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, heading: a + Math.PI, id: next(), talking: true });
+    }
+  for (const [x, z, dx, dz, n] of LINES)
+    for (let k = 0; k < n; k++)
+      people.push({ x: x + dx * k * 0.95, z: z + dz * k * 0.95, heading: Math.atan2(-dx, -dz), id: next() });
+  return people;
+}
+
 export function furniture(group, data, elevation) {
   let seed = 2323;
   const rand = () =>
@@ -75,6 +112,7 @@ export function furniture(group, data, elevation) {
     pick = (list) => list[Math.floor(rand() * list.length)];
 
   // Tables, chairs and market umbrellas.
+  const chairs = [];
   for (const [x, z] of UMBRELLAS) {
     const y = floor(x, z),
       turn = rand() * 6;
@@ -91,6 +129,7 @@ export function furniture(group, data, elevation) {
         Z = z + Math.cos(a) * r,
         s = Math.sin(a),
         c = Math.cos(a);
+      chairs.push({ x: X, z: Z, turn: a });
       add("box", X, y + 0.45, Z, 0.4, 0.03, 0.4, tone, a);
       add("box", X + s * 0.2, y + 0.72, Z + c * 0.2, 0.38, 0.3, 0.02, tone, a, 0.14);
       for (const p of [-0.17, 0.17])
@@ -446,7 +485,7 @@ export function furniture(group, data, elevation) {
   const LIT = { red: [5, 0.25, 0.15], amber: [5, 2.4, 0.2], green: [0.3, 4.4, 2.2] },
     DARK = { red: [0.14, 0.02, 0.02], amber: [0.14, 0.08, 0.01], green: [0.01, 0.1, 0.06] };
   let showing;
-  return (t) => {
+  const signals = (t) => {
     const now = signal("avenue", t);
     if (now === showing) return;
     showing = now;
@@ -454,4 +493,6 @@ export function furniture(group, data, elevation) {
       balls.setColorAt(i, tint.setRGB(...(lamp === now ? LIT : DARK)[lamp]));
     balls.instanceColor.needsUpdate = true;
   };
+  const people = lingering(chairs).map((p) => ({ ...p, y: floor(p.x, p.z) }));
+  return { signals, people };
 }
