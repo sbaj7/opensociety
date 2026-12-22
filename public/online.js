@@ -1,4 +1,5 @@
-import { catalog, brakeLights } from "./catalog.js?v=lights1";
+import { rollWheels } from "./coupe.js";
+import { catalog, brakeLights } from "./catalog.js?v=cars1";
 export function connect({ elevation, exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,
@@ -106,6 +107,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
           ((b.y ?? 0) + elevation(b.x, b.z) - mesh.position.y) * f;
         mesh.position.x += (b.x - mesh.position.x) * f;
         mesh.position.z += (b.z - mesh.position.z) * f;
+        rollWheels(mesh, b, dt);
         mesh.rotation.set(b.pitch, b.heading, b.roll, "YXZ");
       }
       return pose;

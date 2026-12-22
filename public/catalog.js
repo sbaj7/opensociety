@@ -1,3 +1,4 @@
+import { coupe } from "./coupe.js";
 import * as T from "./three.module.min.js";
 const shapes = {
   box: new T.BoxGeometry(),
@@ -34,8 +35,24 @@ export function catalog(car, select) {
     if (old?.rev === entry.rev) return;
     old?.group.children.forEach((m) => {
       lamps.get(m.material)?.on.dispose();
-      m.material.dispose();
+      m.material?.dispose();
+      if (old.factory)
+        m.traverse((node) => {
+          node.geometry?.dispose();
+          if (node !== m) node.material?.dispose();
+        });
     });
+    // Only the original design gets the factory body. Live edits take precedence.
+    if (
+      entry.id === "tideglass" &&
+      entry.rev === 1 &&
+      entry.parts.length === 84
+    ) {
+      const group = coupe();
+      for (const m of group.children) if (m.userData.brakeLight) prepareLamp(m);
+      entries.set(entry.id, { group, rev: entry.rev, factory: true });
+      return;
+    }
     const group = new T.Group();
     for (const part of entry.parts) {
       const mesh = new T.Mesh(

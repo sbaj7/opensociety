@@ -1,3 +1,4 @@
+import { traffic } from "./fleet.js";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -74,6 +75,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     heads = pool(new T.SphereGeometry(0.5, 10, 8), 220),
     props = pool(new T.BoxGeometry(), 8000),
     leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
+  const cars = traffic(scene);
   const paths = [];
   for (const [name, pts, width] of roads)
     for (let j = 1; j < pts.length; j++) {
@@ -143,6 +145,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     sun.target.position.copy(pos);
     sky.position.copy(pos);
     moving.m.count = heads.m.count = 0;
+    cars.reset();
     const time = Date.now() * 0.001;
     if (build) return;
     for (const { x, z, u, v, len, h, w, point, id } of paths) {
@@ -158,28 +161,9 @@ export function streets(scene, roads, sun, renderer, car, home) {
         const distance = Math.hypot(X - pos.x, Z - pos.z);
         if (distance < 9 || distance > 125) continue;
         const angle = h + (sign < 0 ? Math.PI : 0);
-        const part = (l, y, f, width, height, depth, c) =>
-          moving.add(
-            X + l * Math.cos(angle) + f * Math.sin(angle),
-            y,
-            Z - l * Math.sin(angle) + f * Math.cos(angle),
-            width,
-            height,
-            depth,
-            angle,
-            c,
-          );
         const tint = paint[(id + n) % paint.length];
-        part(0, 0.62, 0, 1.88, 0.71, 4.48, tint);
-        part(0, 1.12, -0.14, 1.65, 0.58, 2.58, 0x273044);
-        part(0, 1.43, -0.14, 1.7, 0.09, 2.5, tint);
-        if (tint === paint[0]) part(0, 1.62, 0, 0.82, 0.29, 0.38, 0xffedad);
-        for (let k of [-1, 1]) {
-          part(0.66 * k, 0.75, 2.25, 0.46, 0.13, 0.045, 0xfff2bc);
-          part(0.66 * k, 0.76, -2.25, 0.45, 0.13, 0.05, 0xd81928);
-          for (let f of [-1.42, 1.42])
-            part(0.87 * k, 0.34, f, 0.22, 0.64, 0.68, 0x17151c);
-        }
+        const type = tint === paint[0] ? 2 : (id + n) % 2;
+        cars.add(X, home.elevation(X, Z), Z, angle, tint, type);
       }
       for (let i = 0; i < Math.ceil(len / 15); i++) {
         let sign = (id + i) % 2 ? 1 : -1,
@@ -216,6 +200,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
         }
       }
     }
+    cars.finish();
     moving.finish();
     heads.finish();
   };

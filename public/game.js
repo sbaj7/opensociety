@@ -1,3 +1,4 @@
+import { coupe, rollWheels } from "./coupe.js";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
@@ -5,9 +6,9 @@ import { block } from "./block.js?v=b4";
 import { flatiron, LOT } from "./flatiron.js?v=b3";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
-import { streets } from "./street.js?v=sun1";
+import { streets } from "./street.js?v=cars1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=lights1";
+import { connect } from "./online.js?v=cars1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -141,28 +142,8 @@ const stream = streamTiles({
     (id) => session.join(id),
     (key) => session.key(key),
   );
-const car = new T.Group();
+const car = coupe(0xc32323);
 scene.add(car);
-function part(...a) {
-  return box(...a, car);
-}
-part(0, 0.62, 0, 1.98, 0.68, 4.45, 0xf73527);
-part(0, 1.09, 0.12, 1.72, 0.54, 2.35, 0x192336);
-part(0, 1.38, 0.14, 1.71, 0.09, 1.88, 0xff4028);
-part(0, 0.72, 2.24, 1.94, 0.3, 0.06, 0x180f20);
-part(0, 0.68, 2.28, 0.42, 0.17, 0.03, 0xffbd48);
-for (let x of [-1, 1]) {
-  part(x * 0.66, 0.76, 2.28, 0.55, 0.1, 0.05, 0xff1239).userData.brakeLight = true;
-  for (let z of [-1.4, 1.4]) {
-    let w = new T.Mesh(
-      new T.CylinderGeometry(0.37, 0.37, 0.27, 20),
-      new T.MeshLambertMaterial({ color: 0x141321 }),
-    );
-    w.rotation.z = Math.PI / 2;
-    w.position.set(x * 0.9, 0.37, z);
-    car.add(w);
-  }
-}
 const ambience = streets(scene, roads, sun, r, car, home);
 let chase = world.spawn[2],
   yaw = chase,
@@ -313,6 +294,7 @@ function frame() {
     pos.y += ((body.y ?? 0) + home.elevation(pos.x, pos.z) - pos.y) * f;
     pos.x += (body.x - pos.x) * f;
     pos.z += (body.z - pos.z) * f;
+    rollWheels(car, body, dt);
     car.rotation.set(body.pitch, yaw, body.roll, "YXZ");
   }
   let dx, dz;

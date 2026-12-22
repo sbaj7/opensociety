@@ -1,0 +1,348 @@
+import * as T from "./three.module.min.js";
+
+// Metres, nose towards -Z. Each body station defines the shoulder and crown.
+const stations = [
+  [-2.29, 0.69, 0.46, 0.49],
+  [-2.24, 0.81, 0.54, 0.56],
+  [-2.08, 0.9, 0.63, 0.62],
+  [-1.78, 0.954, 0.765, 0.68],
+  [-1.43, 0.97, 0.83, 0.715],
+  [-1.09, 0.951, 0.81, 0.76],
+  [-0.76, 0.928, 0.79, 0.79],
+  [0, 0.921, 0.775, 0.8],
+  [0.75, 0.96, 0.83, 0.84],
+  [1.4, 1, 0.9, 0.88],
+  [1.8, 0.985, 0.86, 0.87],
+  [2.15, 0.927, 0.825, 0.842],
+  [2.26, 0.81, 0.77, 0.792],
+];
+function profile(z) {
+  const i = Math.max(
+      1,
+      stations.findIndex((v) => v[0] >= z),
+    ),
+    a = stations[i - 1],
+    b = stations[i];
+  return a.map((x, k) => T.MathUtils.lerp(x, b[k], (z - a[0]) / (b[0] - a[0])));
+}
+function finish(color, roughness = 0.27, metalness = 0.46) {
+  return new T.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness,
+    side: T.DoubleSide,
+  });
+}
+// Bake static panels by material. Keep wheel assemblies independent for animation.
+function batch(parent) {
+  const layers = new Map();
+  function add(mat, geo, x = 0, y = 0, z = 0) {
+    if (!layers.has(mat)) layers.set(mat, [[], [], []]);
+    const [p, n, idx] = layers.get(mat),
+      offset = p.length / 3;
+    geo.translate(x, y, z);
+    p.push(...geo.attributes.position.array);
+    n.push(...geo.attributes.normal.array);
+    for (const k of geo.index.array) idx.push(offset + k);
+    geo.dispose();
+  }
+  function panel(mat, rows) {
+    const points = [],
+      index = [],
+      width = rows[0].length;
+    for (const row of rows) for (const p of row) points.push(...p);
+    for (let j = 0; j < rows.length - 1; j++)
+      for (let i = 0; i < width - 1; i++) {
+        const a = j * width + i,
+          b = a + width;
+        index.push(a, b, b + 1, a, b + 1, a + 1);
+      }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    add(mat, g);
+  }
+  function bake() {
+    for (const [mat, [p, n, idx]] of layers) {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+      g.setAttribute("normal", new T.Float32BufferAttribute(n, 3));
+      g.setIndex(idx);
+      const mesh = new T.Mesh(g, mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData.brakeLight = !!mat.userData.brakeLight;
+      parent.add(mesh);
+    }
+  }
+  return { add, panel, bake };
+}
+export function coupe(color = 0x0aadb3) {
+  const car = new T.Group(),
+    { add, panel, bake } = batch(car);
+  const paint = finish(color, 0.21, 0.51),
+    glass = finish(0x10202c, 0.095, 0.65),
+    black = finish(0x11131a, 0.47, 0.15),
+    silver = finish(0xbcc5ce, 0.21, 0.74),
+    red = finish(0xd31222),
+    white = finish(0xfff5d4);
+  red.userData.brakeLight = true;
+  white.emissive.setHex(0xffedcb);
+  const zList = stations
+    .map((a) => a[0])
+    .concat([-1.816, -1.004, 1.004, 1.816]);
+  for (const axle of [-1.41, 1.41])
+    for (let i = 0; i <= 32; i++)
+      zList.push(axle + 0.401 * Math.cos((i * Math.PI) / 32));
+  const sections = zList.sort((a, b) => a - b).map(profile);
+  for (const s of [-1, 1]) {
+    const skin = sections.map(([z, w, h, c]) => {
+      const dz = Math.abs(Math.abs(z) - 1.41),
+        arch =
+          dz <= 0.401
+            ? 0.355 + Math.sqrt(Math.max(0, 0.401 ** 2 - dz ** 2))
+            : 0.17;
+      const base = Math.min(h - 0.015, arch);
+      return [
+        [s * (w - 0.047), base, z],
+        [s * (w - 0.01), base + (h - base) * 0.36, z],
+        [s * w, h - 0.026, z],
+        [s * (w - 0.025), h + 0.003, z],
+        [s * w * 0.84, h + 0.019, z],
+        [s * w * 0.61, c + 0.015, z],
+        [0, c + 0.027, z],
+      ];
+    });
+    panel(paint, skin);
+    panel(
+      black,
+      skin.map((row) => [row[0], [s * 0.69, row[0][1], row[0][2]]]),
+    );
+    for (const i of [0, skin.length - 1])
+      panel(paint, [
+        skin[i].slice(2),
+        skin[i].slice(2).map(([x, y, z]) => [x * 0.96, 0.18, z]),
+      ]);
+    // Continuous curved glazing and painted A/C pillars.
+    const cabin = [
+      [-1.03, 0.76, 0.78, 0.785],
+      [-0.91, 0.775, 0.843, 0.88],
+      [-0.42, 0.72, 1.145, 1.212],
+      [-0.19, 0.692, 1.217, 1.294],
+      [0.07, 0.686, 1.241, 1.323],
+      [0.53, 0.683, 1.227, 1.302],
+      [0.74, 0.69, 1.195, 1.263],
+      [1.15, 0.727, 1.056, 1.12],
+      [1.64, 0.778, 0.891, 0.925],
+      [1.78, 0.805, 0.848, 0.874],
+    ];
+    const roof = cabin.map(([z, w, y, c]) => [
+      [s * w, y, z],
+      [s * w * 0.86, c - 0.017, z],
+      [0, c, z],
+    ]);
+    panel(glass, roof.slice(0, 4));
+    panel(paint, roof.slice(3, 7));
+    panel(glass, roof.slice(6));
+    const sides = cabin.map(([z, w, y, c]) => {
+      const [, b, h] = profile(z);
+      return [
+        [s * (b - 0.069), h + 0.014, z],
+        [s * (w + 0.009), y - 0.035, z],
+        [s * w, y, z],
+      ];
+    });
+    panel(
+      glass,
+      sides.map((r) => r.slice(0, 2)),
+    );
+    panel(
+      paint,
+      sides.map((r) => r.slice(1)),
+    );
+    panel(
+      paint,
+      sides.slice(7).map((r) => r.slice(0, 2)),
+    );
+    function line(mat, points, r) {
+      add(
+        mat,
+        new T.TubeGeometry(
+          new T.CatmullRomCurve3(
+            points.map(([x, y, z]) => new T.Vector3(s * x, y, z)),
+          ),
+          18,
+          r,
+          6,
+          false,
+        ),
+      );
+    }
+    line(
+      black,
+      [
+        [0.864, 0.81, -0.9],
+        [0.866, 0.798, 0],
+        [0.887, 0.844, 0.74],
+        [0.925, 0.897, 1.28],
+      ],
+      0.014,
+    );
+    line(
+      black,
+      [
+        [0.711, 1.202, 0.54],
+        [0.784, 1.015, 0.54],
+        [0.878, 0.834, 0.54],
+      ],
+      0.025,
+    );
+    line(
+      black,
+      [
+        [0.938, 0.752, -0.89],
+        [0.916, 0.42, -0.85],
+        [0.896, 0.253, -0.72],
+        [0.902, 0.249, 0.58],
+        [0.948, 0.45, 0.69],
+        [0.954, 0.808, 0.64],
+      ],
+      0.006,
+    );
+    line(
+      black,
+      [
+        [0.846, 0.86, -0.67],
+        [0.942, 0.898, -0.67],
+        [1.015, 0.92, -0.71],
+      ],
+      0.022,
+    );
+    add(
+      paint,
+      new T.SphereGeometry(1, 18, 10).scale(0.127, 0.052, 0.087),
+      s * 1.015,
+      0.94,
+      -0.707,
+    );
+    add(black, new T.BoxGeometry(0.03, 0.025, 0.157), s * 0.946, 0.736, 0.486);
+    add(black, new T.BoxGeometry(0.095, 0.075, 1.95), s * 0.884, 0.166, 0);
+    // Wraparound light strips, vents, and stainless exhaust tips.
+    line(
+      red,
+      [
+        [0.012, 0.667, 2.27],
+        [0.55, 0.665, 2.27],
+        [0.775, 0.68, 2.266],
+        [0.87, 0.708, 2.219],
+        [0.935, 0.727, 2.12],
+      ],
+      0.023,
+    );
+    line(
+      red,
+      [
+        [0.48, 0.59, 2.268],
+        [0.741, 0.593, 2.268],
+        [0.82, 0.623, 2.252],
+      ],
+      0.017,
+    );
+    line(
+      white,
+      [
+        [0.445, 0.511, -2.265],
+        [0.713, 0.536, -2.255],
+        [0.828, 0.603, -2.158],
+        [0.895, 0.67, -2.015],
+      ],
+      0.027,
+    );
+    add(
+      black,
+      new T.BoxGeometry(0.375, 0.134, 0.055),
+      s * 0.593,
+      0.344,
+      -2.285,
+    );
+    add(
+      silver,
+      new T.CylinderGeometry(0.078, 0.078, 0.21, 24).rotateX(Math.PI / 2),
+      s * 0.632,
+      0.266,
+      2.226,
+    );
+    add(
+      black,
+      new T.CylinderGeometry(0.061, 0.061, 0.018, 24).rotateX(Math.PI / 2),
+      s * 0.632,
+      0.266,
+      2.328,
+    );
+  }
+  add(black, new T.BoxGeometry(1.48, 0.11, 4.39), 0, 0.198, 0);
+  add(black, new T.BoxGeometry(1.56, 0.166, 0.047), 0, 0.63, 2.24);
+  add(black, new T.BoxGeometry(1.52, 0.133, 0.084), 0, 0.246, 2.248);
+  add(black, new T.BoxGeometry(0.81, 0.18, 0.067), 0, 0.337, -2.272);
+  add(finish(0xeab443), new T.BoxGeometry(0.32, 0.151, 0.035), 0, 0.438, 2.264);
+  for (let i = -3; i <= 3; i++)
+    add(black, new T.BoxGeometry(0.018, 0.066, 0.012), i * 0.034, 0.44, 2.283);
+  bake();
+  const wheel = new T.Group(),
+    kit = batch(wheel);
+  const rim = finish(0xd2d8db, 0.26, 0.77),
+    rubber = finish(0x131319, 0.79, 0.02);
+  kit.add(
+    rubber,
+    new T.CylinderGeometry(0.35, 0.35, 0.226, 48).rotateZ(Math.PI / 2),
+  );
+  for (const s of [-1, 1]) {
+    kit.add(
+      rubber,
+      new T.TorusGeometry(0.309, 0.042, 10, 48).rotateY(Math.PI / 2),
+      s * 0.088,
+    );
+    kit.add(
+      rim,
+      new T.TorusGeometry(0.254, 0.012, 8, 48).rotateY(Math.PI / 2),
+      s * 0.131,
+    );
+    kit.add(
+      black,
+      new T.CylinderGeometry(0.242, 0.242, 0.013, 40).rotateZ(Math.PI / 2),
+      s * 0.12,
+    );
+    for (let j = 0; j < 10; j++) {
+      const a = (j * Math.PI) / 5;
+      kit.add(
+        rim,
+        new T.BoxGeometry(0.018, 0.232, 0.024).rotateX(a + 0.13),
+        s * 0.133,
+        0.136 * Math.cos(a),
+        0.136 * Math.sin(a),
+      );
+    }
+    kit.add(
+      silver,
+      new T.CylinderGeometry(0.059, 0.059, 0.023, 18).rotateZ(Math.PI / 2),
+      s * 0.141,
+    );
+  }
+  kit.bake();
+  for (const x of [-0.838, 0.838])
+    for (const z of [-1.41, 1.41]) {
+      const w = wheel.clone();
+      w.position.set(x, 0.355, z);
+      w.userData.wheel = true;
+      w.rotation.order = "YXZ";
+      car.add(w);
+    }
+  return car;
+}
+export function rollWheels(car, body, dt) {
+  for (const w of car.children)
+    if (w.userData.wheel) {
+      w.rotation.x -= (dt * body.speed) / 0.35;
+      if (w.position.z < 0) w.rotation.y = body.steer;
+    }
+}
