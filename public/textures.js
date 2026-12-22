@@ -1,4 +1,6 @@
 import { WALK_AGE, WALL_AGE } from "./weather.js?v=age1";
+import { VERTEX, signAtlas, street } from "./street-level.js?v=town1";
+import { clock } from "./shopfront.js?v=town1";
 import * as T from "./three.module.min.js";
 // Procedural surfaces at real scale. Facade tiles span 12 m (four 3 m bays)
 // by 14 m (four 3.5 m floors). Ground floors use a 4.6 m storefront band.
@@ -214,40 +216,6 @@ function prewar(seed) {
   grain(L.color, SIZE, SIZE, rand, 14);
   return L;
 }
-// 12 m x 4.6 m ground floor: display windows, doors, sign band, awnings.
-function storefront(seed) {
-  const rand = seeded(seed),
-    h = 196,
-    L = layers(SIZE, h);
-  L.rect(0, 0, SIZE, h, gray(120), 0.8);
-  for (let b = 0; b < 4; b++) {
-    const x = b * PX;
-    const tone = [235, 70, 200, 150, 250][Math.floor(rand() * 5)];
-    L.rect(x + 4, 6, PX - 8, 30, gray(tone), 0.5, 0.1); // sign band
-    for (let k = 0; k < 3; k++)
-      L.rect(x + 18 + k * 30 + rand() * 6, 15, 18, 10, gray(255 - tone), 0.5);
-    if (rand() < 0.5) {
-      // Fabric awning with stripes.
-      for (let s = 0; s < PX - 8; s += 10)
-        L.rect(x + 4 + s, 38, 5, 22, gray(s % 20 ? 230 : 150), 0.95);
-    }
-    const open = rand() < 0.75;
-    const lit = open ? ["#8a6a42", "#9a8264", "#7a5a32"][b % 3] : null;
-    L.rect(x + 6, 62, PX - 12, h - 66, gray(40), 0.1, 0.2, lit);
-    const g = L.color.createLinearGradient(0, 62, 0, h);
-    g.addColorStop(0, open ? "rgba(190,170,140,.6)" : "rgba(80,90,100,.8)");
-    g.addColorStop(1, open ? "rgba(110,95,75,.6)" : "rgba(30,34,40,.9)");
-    L.color.fillStyle = g;
-    L.color.fillRect(x + 6, 62, PX - 12, h - 66);
-    L.rect(x + PX - 40, 70, 28, h - 74, gray(55), 0.4, 0.6); // door
-    L.rect(x + PX - 38, 72, 24, h - 90, gray(open ? 200 : 70), 0.1, 0.1, lit);
-    for (let m = x + 6; m < x + PX - 40; m += 30)
-      L.rect(m, 62, 3, h - 66, gray(60), 0.3, 0.8);
-    L.rect(x, 0, 6, h, gray(150), 0.85); // pier
-  }
-  grain(L.color, SIZE, h, rand, 10);
-  return L;
-}
 function roof(seed) {
   const rand = seeded(seed),
     n = 512,
@@ -341,7 +309,7 @@ export function surfaces(renderer, asphaltMap) {
     { ...bake(prewar(41)), tints: ["#d2b294", "#c9a27e", "#e0cfb8", "#b78a6c"] },
     { ...bake(brick(53, false)), tints: ["#e4ded3", "#c47a5c", "#a8735a"] },
   ];
-  const shop = bake(storefront(67)),
+  const signs = signAtlas(aniso),
     top = bake(roof(71)),
     walk = bake(concrete(83)),
     road = asphaltMap ? { map: asphaltMap } : bake(asphalt(97));
@@ -362,15 +330,14 @@ export function surfaces(renderer, asphaltMap) {
     m.map.repeat.set(1 / BAY, 1);
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
-        shopMap: { value: shop.map },
-        shopOrm: { value: shop.orm },
-        shopGlow: { value: shop.glow },
+        signs: { value: signs },
+        uClock: clock,
       });
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying float vFacadeY;\nvarying vec3 vAge;")
+        .replace("#include <common>", "#include <common>\nvarying float vFacadeY;\nvarying vec3 vAge;\n" + VERTEX.head)
         .replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\nvAge = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvFacadeY = vAge.y;",
+          "#include <begin_vertex>\nvAge = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvFacadeY = vAge.y;\n" + VERTEX.body,
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
@@ -378,20 +345,32 @@ export function surfaces(renderer, asphaltMap) {
           `#include <common>
 varying float vFacadeY;
 varying vec3 vAge;
-uniform sampler2D shopMap, shopOrm, shopGlow;${WALL_AGE}`,
+${street(SHOP)}${WALL_AGE}`,
         )
         .replace(
           "#include <map_fragment>",
           `bool shop = vFacadeY < ${SHOP.toFixed(2)};
-vec2 sUv = vec2(vMapUv.x, vFacadeY / ${SHOP.toFixed(2)});
-vec2 fUv = vec2(vMapUv.x, (vFacadeY - ${SHOP.toFixed(2)}) / ${FLOOR.toFixed(1)});
-diffuseColor *= shop ? texture2D(shopMap, sUv) : texture2D(map, fUv);
+// Fit whole windows and whole storeys to each wall, under a plain parapet.
+float from = max(${SHOP.toFixed(2)}, vSpan.x), cap = min(1.1, (vSpan.y - from) * 0.3), span = vSpan.y - from - cap;
+float across = max(1.0, floor(vEdge.y / 3.0 + 0.5)), rows = max(1.0, floor(span / 3.5 + 0.5));
+vec2 fUv = vec2(vEdge.x / max(vEdge.y, 0.1) * across + floor(mod(vEdge.w, 4.0)), (vFacadeY - from) / max(span, 0.1) * rows) / 4.0;
+bool plain = !shop && (vFacadeY > vSpan.y - cap || span < 2.2 || vEdge.y < 1.4);
+vec3 tone = diffuseColor.rgb;
+Front front = Front(vec3(0.0), 0.0, 0.9, 0.0, vec3(0.0));
+if (shop) {
+  front = groundFloor(vec2(vEdge.x, vFacadeY), vEdge.y, vSpan.y, vEdge.w, vAge, vWallOut, tone * 0.66);
+  diffuseColor.rgb = front.color;
+} else if (plain) {
+  // Cornice: a shadow line, a projecting band, then coping.
+  float down = vSpan.y - vFacadeY;
+  diffuseColor.rgb = tone * (down < 0.16 ? 0.95 : down < 0.24 ? 0.34 : down < 0.62 ? 0.80 : down < 0.7 ? 0.42 : 0.66);
+} else diffuseColor *= texture2D(map, fUv);
 float shade = mix(0.55, 1.0, smoothstep(0.0, 9.0, vFacadeY));
-diffuseColor.rgb = ageWall(diffuseColor.rgb * shade, vAge, .8);`,
+diffuseColor.rgb = ageWall(diffuseColor.rgb * mix(shade, 1.0, front.cover), vAge, .8 - .55 * front.cover);`,
         )
         .replace(
           "#include <roughnessmap_fragment>",
-          `vec4 ormTex = shop ? texture2D(shopOrm, sUv) : texture2D(roughnessMap, fUv);
+          `vec4 ormTex = shop ? vec4(1.0, front.rough, front.metal, 1.0) : plain ? vec4(1.0, 0.88, 0.0, 1.0) : texture2D(roughnessMap, fUv);
 float roughnessFactor = roughness * ormTex.g;`,
         )
         .replace(
@@ -400,7 +379,7 @@ float roughnessFactor = roughness * ormTex.g;`,
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "totalEmissiveRadiance *= (shop ? texture2D(shopGlow, sUv) : texture2D(emissiveMap, fUv)).rgb;",
+          "totalEmissiveRadiance *= shop ? front.glow : plain ? vec3(0.0) : texture2D(emissiveMap, fUv).rgb;",
         );
     };
     m.customProgramCacheKey = () => "facade";

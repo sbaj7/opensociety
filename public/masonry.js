@@ -1,6 +1,6 @@
 import { weathered } from "./weather.js?v=age1";
 import * as T from "./three.module.min.js";
-import { shopClock, shopGlass } from "./shopfront.js?v=shop1";
+import { shopClock, shopGlass } from "./shopfront.js?v=town1";
 // Shared kit for modelling real masonry buildings in metres: painted relief
 // textures, a window atlas, walls with truly recessed openings, and ornament.
 const rand = (

@@ -1,4 +1,4 @@
-import { masonry, straight } from "./masonry.js?v=age1";
+import { masonry, straight } from "./masonry.js?v=town1";
 import { awning, fireEscape, panel, sign } from "./facade-parts.js?v=row1";
 // 172 to 184 Fifth Avenue, between 22 and 23 St. Survey outlines and
 // heights; storeys, columns and ornament read from street photographs.

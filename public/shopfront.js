@@ -5,12 +5,10 @@ import * as T from "./three.module.min.js";
 // uv = metres across the pane and up from its sill.
 // room = pane width, pane height, a seed for the shop, and sill height.
 // along = the wall's horizontal direction in the ground plane.
-const clock = { value: 0 };
-const ROOM = /* glsl */ `
-varying vec3 vWorld, vAcross, vOut;
-varying vec2 vPane;
-varying vec4 vRoom;
-uniform float uClock;
+export const clock = { value: 0 };
+export const INTERIOR = /* glsl */ `
+// Below 0.6 mannequins, up to 1 stacked goods, above that an empty hall.
+float shopKind = -1.0;
 float h1(float n) { return fract(sin(n * 91.345) * 47453.545); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.545); }
 float disc(vec2 p, vec2 c, vec2 r) { return 1.0 - smoothstep(0.92, 1.08, length((p - c) / r)); }
@@ -36,6 +34,7 @@ vec3 shelves(vec2 q, vec3 wall, float seed, float detail) {
   c = mix(c, vec3(0.30, 0.22, 0.15), step(0.385, y) + step(x, 0.035));
   return mix(wall * 0.72, c, detail);
 }
+float kind_(float seed) { return shopKind < 0.0 ? h1(seed + 20.0) : shopKind; }
 vec3 interior(vec3 p, vec3 d, float w, float h, float seed, float detail) {
   // p: metres from the pane's left, above the shop floor, behind the glass.
   float left = -1.4, right = w + 1.4, top = h + 0.25, deep = 4.2 + 3.0 * h1(seed + 2.0);
@@ -70,10 +69,10 @@ vec3 interior(vec3 p, vec3 d, float w, float h, float seed, float detail) {
   }
   // The display just behind the glass, on a low plinth.
   vec2 at = (p + safe * (0.75 - p.z) / safe.z).xy;
-  c = mix(c, vec3(0.80, 0.77, 0.71) * (0.7 + 0.3 * step(0.3, at.y)), step(at.y, 0.36));
+  c = mix(c, vec3(0.80, 0.77, 0.71) * (0.7 + 0.3 * step(0.3, at.y)), step(at.y, 0.36) * step(kind_(seed), 1.0));
   at.y -= 0.36;
-  float kind = h1(seed + 20.0), count = floor(w / 0.95), step_ = w / max(count, 1.0), n = floor(at.x / step_);
-  if (at.x > 0.0 && at.x < w && at.y > 0.0) {
+  float kind = shopKind < 0.0 ? h1(seed + 20.0) : shopKind, count = floor(w / 0.95), step_ = w / max(count, 1.0), n = floor(at.x / step_);
+  if (kind < 1.0 && at.x > 0.0 && at.x < w && at.y > 0.0) {
     float id = seed * 5.0 + n * 3.0, x = (n + 0.5) * step_;
     if (kind < 0.6) {
       // Mannequins, matte white, dressed.
@@ -91,6 +90,13 @@ vec3 interior(vec3 p, vec3 d, float w, float h, float seed, float detail) {
   }
   return c;
 }`;
+
+const ROOM = /* glsl */ `
+varying vec3 vWorld, vAcross, vOut;
+varying vec2 vPane;
+varying vec4 vRoom;
+uniform float uClock;
+${INTERIOR}`;
 
 export function shopGlass() {
   const material = new T.MeshStandardMaterial({

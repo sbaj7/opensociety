@@ -3,9 +3,11 @@ import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
-import { surfaces } from "./textures.js?v=age1";
+import { measure } from "./street-level.js?v=town1";
+import { shopClock } from "./shopfront.js?v=town1";
+import { surfaces } from "./textures.js?v=town1";
 import { block } from "./block.js?v=leaf1";
-import { LOOKS, MODELS } from "./neighbours.js?v=age1";
+import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=sharp1";
@@ -105,6 +107,7 @@ function addLot(l, seed = false) {
     g = new T.ExtrudeGeometry(shape, { depth: l.h, bevelEnabled: false });
   g.rotateX(-Math.PI / 2);
   g.computeBoundingBox();
+  measure(g, l.id, l.h);
   // Towers lean to curtain wall; low lots to brick and brownstone.
   const pick = (l.id * 2654435761) >>> 0;
   l.style =
@@ -155,6 +158,7 @@ const stream = streamTiles({
 const car = vehicles.coupe.coupe(0xc32323);
 scene.add(car, cam);
 let interior, reflect;
+ground.onBeforeRender = shopClock;
 const ambience = streets(scene, roads, sun, r, car, home);
 let driverView = new URLSearchParams(location.search).get("view") === "driver",
   chase = world.spawn[2],

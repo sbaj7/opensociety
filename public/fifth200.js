@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import { masonry, straight } from "./masonry.js?v=age1";
+import { masonry, straight } from "./masonry.js?v=town1";
 // 200 Fifth Avenue (1909), lot 245862: survey outline and height, with bays,
 // piers, entrance arch and storey treatment read from street photographs.
 export const LOT = 245862;
