@@ -7,9 +7,12 @@ const trousers = [0x202330, 0x363a43, 0x31405a, 0x4e453e];
 
 export function pose(distance, side, out) {
   const phase = (distance / stride + (side > 0 ? 0.5 : 0)) % 1;
-  const swing = Math.max(0, 2 * phase - 1);
+  // Land a little before the weight transfer and lift a little after.
+  // Both feet support the body for 8% of a stride at each handoff.
+  const contact = (phase + 1.04) % 1;
+  const swing = Math.max(0, (contact - 0.58) / 0.42);
   const progress = swing * swing * (3 - 2 * swing);
-  const foot = stride * (0.25 - phase + progress);
+  const foot = stride * (0.29 - contact + progress);
   const ankle = 0.105 + 0.125 * Math.sin(Math.PI * swing) ** 2;
   const hip = 0.901 - 0.024 * Math.cos(4 * Math.PI * phase);
   // Two equal 44 cm links. Pick the forward solution for the knee.
