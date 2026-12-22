@@ -3,6 +3,7 @@ import { shadowTracker } from "./shadow-grid.js";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=exit1";
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd, sitting, standing } from "./people.js?v=sit1";
+import { sky as dome } from "./sky.js?v=cloud1";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -25,23 +26,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
   // Keep the visible sun, reflected highlights and cast shadows on one bearing.
   const sunOffset = new T.Vector3(-140, 106, 120);
   const trackSun = shadowTracker(sun, sunOffset);
-  const sky = new T.Mesh(
-    new T.SphereGeometry(1800, 40, 24),
-    new T.ShaderMaterial({
-      uniforms: { sunDirection: { value: sunOffset.clone().normalize() } },
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader:
-        "varying vec3 d;void main(){d=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `uniform vec3 sunDirection; varying vec3 d;
- void main(){vec3 p=normalize(d);float a=max(dot(p,sunDirection),0.);
- vec3 sky=mix(vec3(1.,.49,.31),vec3(.075,.23,.52),pow(max(0.,p.y),.53));
- gl_FragColor=vec4(sky+vec3(1.,.62,.24)*(pow(a,14.)*.63+pow(a,1200.)*3.),1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`,
-    }),
-  );
+  const sky = dome(sunOffset.clone().normalize());
   scene.add(sky);
   // Glass and metal reflect the same sunset sky.
   let env = vehicles.reflections.capture(renderer,sky);
