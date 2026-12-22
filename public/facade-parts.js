@@ -20,8 +20,10 @@ export function fireEscape(kit, f, { from, to, out = 1.05, decks, mat = "metal" 
       stamp("block", f, from + ((to - from) * k) / 14, out, y + 0.5, 0.025, 1, 0.025, mat);
     if (i === decks.length - 1) return;
     const up = decks[i + 1],
-      a = i % 2 ? to - 0.5 : from + 0.5,
-      b = i % 2 ? from + 0.7 : to - 0.7;
+      // Stairs stay steep however long the balcony is.
+      run = Math.min(to - from - 1.2, (up - y) * 0.85) * (i % 2 ? -1 : 1),
+      a = mid - run / 2,
+      b = mid + run / 2;
     for (const o of [0.45, 0.92]) {
       panel(kit, mat, P(f, a, o, y), P(f, a, o, y + 0.2), P(f, b, o, up + 0.1), P(f, b, o, up - 0.1));
       panel(kit, mat, P(f, a, o, y + 0.86), P(f, a, o, y + 0.9), P(f, b, o, up + 0.8), P(f, b, o, up + 0.76));
@@ -30,6 +32,14 @@ export function fireEscape(kit, f, { from, to, out = 1.05, decks, mat = "metal" 
     for (let k = 1; k < steps; k++)
       stamp("block", f, a + ((b - a) * k) / steps, 0.685, y + ((up - y) * k) / steps, 0.2, 0.025, 0.47, mat);
   });
+}
+// A sloping canvas awning with closed sides and a valance.
+export function awning(kit, f, u0, u1, y, { out = 1.2, drop = 0.85, mat = "granite" } = {}) {
+  const { P } = kit, low = y - drop;
+  panel(kit, mat, P(f, u0, 0.05, y), P(f, u1, 0.05, y), P(f, u1, out, low), P(f, u0, out, low));
+  panel(kit, mat, P(f, u0, out, low - 0.24), P(f, u0, out, low), P(f, u1, out, low), P(f, u1, out, low - 0.24));
+  for (const u of [u0, u1])
+    panel(kit, mat, P(f, u, 0.05, y), P(f, u, 0.05, y), P(f, u, out, low), P(f, u, 0.05, low));
 }
 // Painted lettering on a fascia.
 export function sign({ group, P }, renderer, f, u, off, y, width, height, text, { ground = "#15171a", ink = "#ddd6c6" } = {}) {

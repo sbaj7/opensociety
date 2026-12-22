@@ -1,22 +1,24 @@
 import { masonry, straight } from "./masonry.js?v=wu1";
-import { fireEscape, panel, sign } from "./facade-parts.js?v=row1";
-// 184, 182 and 180 Fifth Avenue, between 22 and 23 St. Survey outlines and
+import { awning, fireEscape, panel, sign } from "./facade-parts.js?v=row1";
+// 172 to 184 Fifth Avenue, between 22 and 23 St. Survey outlines and
 // heights; storeys, columns and ornament read from street photographs.
 // The first edge of each outline is its Fifth Avenue front, north to south.
-export const LOTS = { 184: 542401, 182: 232206, 180: 157961 };
+export const LOTS = { 184: 542401, 182: 232206, 180: 157961, 174: 414606, 172: 329611 };
 const OUTLINES = {
   184: [[10.21, -47.6], [4.83, -37.89], [-7.89, -44.94], [-21.89, -52.71], [-16.51, -62.41], [-2.39, -54.58]],
   182: [[4.83, -37.89], [0.55, -30.16], [-12.22, -37.24], [-26.17, -44.98], [-21.89, -52.71], [-7.89, -44.94]],
   180: [[0.55, -30.16], [-5, -20.15], [-17.84, -27.27], [-30.69, -34.39], [-25.14, -44.41], [-12.22, -37.24]],
+  174: [[-5, -20.15], [-11.18, -9], [-24.88, -16.6], [-37.9, -23.82], [-30.69, -34.39], [-17.84, -27.27]],
+  172: [[-11.18, -9], [-14.8, -2.48], [-41.52, -17.29], [-37.9, -23.82], [-24.88, -16.6]],
 };
 
-function begin(renderer, number, roof, tones) {
+function begin(renderer, number, roof, tones, fronts = 1) {
   const kit = masonry(renderer, { brick: true, ...tones }),
     outline = OUTLINES[number],
     f = straight(outline[0], outline[1]),
     { wall, stamp, slab } = kit;
   // Party walls and rear, then the roof.
-  for (let i = 1; i < outline.length; i++) {
+  for (let i = fronts; i < outline.length; i++) {
     const side = straight(outline[i], outline[(i + 1) % outline.length]);
     wall(side, 0, side.len, 0, roof, "shaft");
   }
@@ -35,7 +37,7 @@ function begin(renderer, number, roof, tones) {
     course(y + 1.06, 0.14, out + 0.14, mat);
     return y + 1.13;
   };
-  return { ...kit, kit, f, course, cornice };
+  return { ...kit, kit, f, outline, course, cornice };
 }
 
 // Eight storeys, pale stone piers framing seven floors of ribbon windows.
@@ -177,5 +179,113 @@ export function fifth180(renderer) {
   }
   course(top + 0.3, 0.6, 0.1, "plain", 0, half);
   course(top + 0.64, 0.14, 0.3, "plain", 0, half);
+  return kit.finish();
+}
+
+// Six storeys of bare concrete frame with broad steel windows, 174-176.
+export function fifth174(renderer) {
+  const Y = [4.7, 8.9, 12.4, 15.8, 19.1, 22.2],
+    b = begin(renderer, 174, 22.9, { shaft: 0x8f8376, plain: 0xaaa392, base: 0xaaa392, leaf: 0x9f9888, glass: 0xb4c2ca }),
+    { mats, kit, wall, opening, stamp, f, course } = b,
+    bay = f.len / 3;
+  mats.metal.color.set(0x15181c);
+  mats.granite.color.set(0x5b2a26);
+  // Shop, stair door, then the lunch counter with its little vestibule.
+  opening(f, 0, 6.6, 0, Y[0], { c: 3.4, w: 5.5, sill: 0.3, head: 3, mat: "metal", row: 3, deep: 0.35 });
+  opening(f, 6.6, 8.6, 0, Y[0], { c: 7.6, w: 1.4, sill: 0.08, head: 2.6, mat: "metal", row: 3, deep: 0.8 });
+  opening(f, 8.6, f.len, 0, Y[0], { c: 10.7, w: 3.5, sill: 0.5, head: 2.7, mat: "metal", row: 3, deep: 0.2 });
+  sign(kit, renderer, f, 10.7, 0.05, 3.95, 3.7, 0.62, "LUNCHEONETTE", { ground: "#1c2238", ink: "#e0b768" });
+  sign(kit, renderer, f, 7.6, 0.04, 3.1, 1.3, 0.34, "174-176");
+  awning(kit, f, 8.75, 12.6, 3.5, { out: 1.35, drop: 0.55 });
+  for (const u of [1.6, 3.4, 5.2]) {
+    // Gooseneck lamps over the shop sign.
+    stamp("block", f, u, 0.25, 4.25, 0.04, 0.04, 0.5, "metal");
+    stamp("shaft", f, u, 0.5, 4.12, 0.26, 0.2, 0.26, "metal");
+  }
+  for (let k = 0; k < 5; k++) {
+    const y = Y[k], top = Y[k + 1], sill = y + (k ? 1.15 : 0.55), head = top - 0.3;
+    for (let i = 0; i < 3; i++) {
+      const c = (i + 0.5) * bay;
+      opening(f, i * bay, (i + 1) * bay, y, top, { c, w: bay - 0.75, sill, head, mat: "plain", deep: 0.24 });
+      // Steel frame: one broad light between two narrow ones.
+      for (const s of [-0.5, -0.24, 0.24, 0.5])
+        stamp("block", f, c + s * (bay - 0.8), -0.16, (sill + head) / 2, 0.09, head - sill, 0.12, "metal");
+      for (const at of [sill + 0.05, head - 0.05]) stamp("block", f, c, -0.16, at, bay - 0.75, 0.1, 0.12, "metal");
+      for (const s of [-1, 1]) stamp("block", f, c + s * (bay - 0.8) * 0.37, -0.16, head - 0.62, (bay - 0.8) * 0.26, 0.07, 0.12, "metal");
+      stamp("block", f, c, 0.06, sill - 0.07, bay - 0.55, 0.14, 0.24);
+      // Air conditioners sit in some of the narrow lights.
+      if ((k * 5 + i * 3) % 4 && k) {
+        const u = c + ((k + i) % 2 ? 1 : -1) * (bay - 0.8) * 0.37, ac = (k + i) % 3 ? sill + 0.27 : head - 0.3;
+        stamp("block", f, u, 0.12, ac, 0.68, 0.42, 0.62, "leaf");
+        for (let n = 0; n < 4; n++) stamp("block", f, u, 0.435, ac - 0.12 + n * 0.08, 0.56, 0.03, 0.02, "metal");
+      }
+    }
+    for (let i = 0; i <= 3; i++) stamp("block", f, Math.min(f.len - 0.17, Math.max(0.17, i * bay)), 0.05, (y + top) / 2, 0.34, top - y, 0.14);
+  }
+  wall(f, 0, f.len, Y[5], 22.85, "plain");
+  course(Y[0] + 0.05, 0.3, 0.24);
+  course(22.45, 0.12, 0.16);
+  course(22.85, 0.2, 0.3);
+  return kit.finish();
+}
+
+// Brown brick on the corner of 22 St: white shopfront, blue awnings.
+export function fifth172(renderer) {
+  const SHOP = 4.8, FLOOR = 3.58,
+    b = begin(renderer, 172, 23.4, { shaft: 0x7d5a47, plain: 0xddd8cc, base: 0xddd8cc, leaf: 0x8a6a55, glass: 0xc2cbd0 }, 2),
+    { mats, kit, wall, opening, stamp, f, outline } = b,
+    side = straight(outline[1], outline[2]);
+  mats.metal.color.set(0x141518);
+  mats.granite.color.set(0x2458a6);
+  // Shopfronts and awnings.
+  opening(f, 0, f.len, 0, SHOP, { c: f.len / 2, w: f.len - 1.3, sill: 0.45, head: 3.2, mat: "plain", row: 3, deep: 0.3 });
+  awning(kit, f, 0.5, f.len - 0.5, 4);
+  const shops = [[0, 6.6], [6.6, 13.2], [13.2, 19.8]];
+  for (const [p, q] of shops) {
+    opening(side, p, q, 0, SHOP, { c: (p + q) / 2, w: q - p - 0.9, sill: 0.45, head: 3.2, mat: "plain", row: 3, deep: 0.3 });
+    awning(kit, side, p + 0.35, q - 0.35, 4);
+  }
+  opening(side, 19.8, 23, 0, SHOP, { c: 21.4, w: 1.5, sill: 0.08, head: 2.7, mat: "plain", row: 3, deep: 0.7 });
+  wall(side, 23, side.len, 0, SHOP, "shaft");
+
+  // Stepped row of little brick arches over a window.
+  const arches = (g, c, y) => {
+    for (const s of [-1, 0, 1]) stamp("ring", g, c + s * 0.44, 0.04, y, 0.46, 0.46, 0.3, "leaf");
+  };
+  function window_(g, u0, u1, k, c, w, tall = 1.9) {
+    const y = SHOP + k * FLOOR, sill = k ? y + 0.95 : y + 0.45, head = sill + (k ? tall : tall + 0.45);
+    opening(g, u0, u1, y, y + FLOOR, { c, w, sill, head, mat: "shaft", deep: 0.24 });
+    stamp("block", g, c, 0.04, sill - 0.06, w + 0.24, 0.12, 0.24, k ? "leaf" : "plain");
+    // Cream lintels low down, a soldier course above.
+    stamp("block", g, c, 0.01, head + 0.13, w + 0.3, 0.26, 0.08, k ? "leaf" : "plain");
+    if (w > 0.9 && (k === 1 || k === 4)) arches(g, c, head + 0.36);
+  }
+  const bays = [[0.9, 4.2, 2.6, 1.2], [4.2, 5.8, 5.1, 0.6], [5.8, 8.4, 7.1, 1.15], [8.4, 11.4, 9.7, 1.15],
+    [11.4, 13, 12.3, 0.62], [13, 14.6, 13.5, 0.62], [14.6, 18, 16.3, 1.2], [18, 21.4, 19.5, 1.2],
+    [21.4, 22.9, 22.3, 0.62], [22.9, 24.6, 23.5, 0.62], [24.6, side.len, 27.3, 1.2]];
+  for (let k = 0; k < 5; k++) {
+    window_(f, 0, f.len / 2, k, 2, 1.25);
+    window_(f, f.len / 2, f.len, k, 5.3, 1.25);
+    wall(side, 0, 0.9, SHOP + k * FLOOR, SHOP + (k + 1) * FLOOR, "shaft");
+    for (const [u0, u1, c, w] of bays) window_(side, u0, u1, k, c, w);
+  }
+  // Iron window guards on the first floor over Fifth.
+  for (const c of [2, 5.3]) {
+    for (let n = -6; n <= 6; n++) stamp("block", f, c + n * 0.13, 0.32, SHOP + 0.75, 0.025, 0.9, 0.025, "metal");
+    for (const y of [SHOP + 0.32, SHOP + 1.2]) {
+      stamp("block", f, c, 0.32, y, 1.62, 0.04, 0.04, "metal");
+      for (const s of [-1, 1]) stamp("block", f, c + s * 0.8, 0.16, y, 0.04, 0.04, 0.32, "metal");
+    }
+  }
+  const top = SHOP + 5 * FLOOR;
+  for (const g of [f, side]) {
+    const line = (y, h, out, mat) => stamp("block", g, g.len / 2, out / 2 - 0.1, y, g.len + out * 2, h, out + 0.2, mat);
+    wall(g, 0, g.len, top, 23.4, "shaft");
+    line(SHOP - 0.02, 0.3, 0.22, "plain");
+    line(SHOP + 4 * FLOOR + 0.1, 0.14, 0.08, "leaf");
+    line(23.42, 0.18, 0.34, "roof");
+  }
+  mats.roof.color.set(0x6f8f82); // weathered copper coping
+  fireEscape(kit, side, { from: 1.7, to: 10.5, out: 1.15, decks: [0, 1, 2, 3, 4].map((k) => SHOP + k * FLOOR + 0.35) });
   return kit.finish();
 }
