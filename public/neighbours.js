@@ -1,13 +1,14 @@
-import { flatiron, LOT } from "./flatiron.js?v=b7";
-import { fifth200, LOT as TOYS } from "./fifth200.js?v=b7";
+import { flatiron, LOT } from "./flatiron.js?v=b9";
+import { fifth200, LOT as TOYS } from "./fifth200.js?v=b9";
+import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=b9";
 // Real buildings around the spawn block. A detailed model stands until a
 // shared edit rebuilds its lot; the others get their true material and tone.
-export const MODELS = [[LOT, flatiron], [TOYS, fifth200]];
+export const MODELS = [[LOT, flatiron], [TOYS, fifth200], [GREEN, madisonGreen]];
 // Lot: [wall style in textures.js, tint], judged from street photographs.
 export const LOOKS = {
   407381: [0, "#a8503c"], // red brick, 5 Ave and 23 St
   542401: [3, "#c0a06c"], // ochre brick, 5 Ave
-  367791: [4, "#c4a988"], // tan brick tower, Broadway and 23 St
+  367791: [4, "#c4a988"], // seen only after a player rebuilds the tower
   367681: [3, "#e4d8c4"], // pale brick, Madison Square West
   185474: [1, "#d6bd8e"], // yellow stone, 22 St
   814296: [1, "#c6ccd2"], // pale grey, Broadway below 22 St

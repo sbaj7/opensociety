@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import { masonry, straight } from "./masonry.js?v=b7";
+import { masonry, straight } from "./masonry.js?v=b9";
 // 200 Fifth Avenue (1909), lot 245862: survey outline and height, with bays,
 // piers, entrance arch and storey treatment read from street photographs.
 export const LOT = 245862;
@@ -86,7 +86,7 @@ export function fifth200(renderer) {
         opening(f, u, u + w, 0, BASE, { c, w: 4.5, sill: 0.12, head: 9.3, arch: true, mat: "base", row: 3, deep: 1.5 });
         for (const k of [-1, 1]) {
           // Granite columns two storeys tall on square plinths.
-          stamp("shaft", f, c + k * 3.05, 0.75, 5.2, 1.12, 8.6, 1.12);
+          stamp("shaft", f, c + k * 3.05, 0.75, 5.2, 1.12, 8.6, 1.12, "granite");
           stamp("block", f, c + k * 3.05, 0.75, 0.5, 1.5, 1, 1.5);
           stamp("block", f, c + k * 3.05, 0.75, 9.75, 1.5, 0.5, 1.5);
           stamp("ring", f, c + k * 3.05, 1.2, 9.35, 1.1, 0.5, 0.6);

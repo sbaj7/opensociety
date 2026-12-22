@@ -246,6 +246,7 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
       metalness: 0.6,
     }),
     roof: new T.MeshStandardMaterial({ color: 0x9a938a, roughness: 0.95 }),
+    granite: new T.MeshStandardMaterial({ color: 0x8f8780, roughness: 0.42 }),
   };
   // Texture tiles in metres, [across, up].
   const TILE = {
@@ -307,7 +308,7 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
     const cell = Math.floor(rand() * VARIANTS),
       gu = (u) => (cell + 0.02 + (0.96 * (b - u)) / w) / VARIANTS,
       gv = (y) => (3 - row + (y - sill) / (head - sill)) / 4;
-    const s = mat === "base" ? "base" : "plain";
+    const s = mat === "base" || mat === "metal" ? mat : "plain";
     for (let i = 1; i < us.length; i++) {
       const p = us[i - 1],
         q = us[i],
