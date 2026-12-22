@@ -1,5 +1,32 @@
 import { vehicles, onVehicleChange } from "./vehicle-live.js?v=4";
 import { catalog, brakeLights } from "./catalog.js?v=pool1";
+// Match angular motion to the position filter between 20 Hz snapshots.
+// Keep visual state separate from the authoritative pose and live rules.
+const rendered = new WeakMap();
+export function turnDelta(from, to) {
+  const d = to - from;
+  return Math.abs(d) <= Math.PI ? d : Math.atan2(Math.sin(d), Math.cos(d));
+}
+export function orient(mesh, body, dt, blend) {
+  let pose = rendered.get(mesh);
+  if (!pose) {
+    pose = { heading: body.heading, pitch: body.pitch, roll: body.roll, steer: body.steer ?? 0 };
+    rendered.set(mesh, pose);
+  }
+  const delta = turnDelta(pose.heading, body.heading);
+  // An abrupt reset or teleport should face its new direction immediately.
+  if (Math.abs(delta) > Math.PI / 2) blend = 1;
+  pose.heading += delta * blend;
+  pose.pitch += (body.pitch - pose.pitch) * blend;
+  pose.roll += (body.roll - pose.roll) * blend;
+  pose.steer += ((body.steer ?? 0) - pose.steer) * blend;
+  pose.speed = body.speed;
+  pose.y = body.y;
+  mesh.rotation.set(pose.pitch, pose.heading, pose.roll, "YXZ");
+  vehicles.coupe.rollWheels(mesh, pose, dt);
+  return pose.heading;
+}
+
 export function connect({ elevation, exhibits, scene, car, apply, status, endpoint, clearInput }) {
   const peers = new Map();
   let ws,
@@ -135,8 +162,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
           ((b.y ?? 0) + elevation(b.x, b.z) - mesh.position.y) * f;
         mesh.position.x += (b.x - mesh.position.x) * f;
         mesh.position.z += (b.z - mesh.position.z) * f;
-        vehicles.coupe.rollWheels(mesh, b, dt);
-        mesh.rotation.set(b.pitch, b.heading, b.roll, "YXZ");
+        orient(mesh, b, dt, f);
       }
       return pose;
     },

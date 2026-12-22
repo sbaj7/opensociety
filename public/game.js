@@ -8,7 +8,7 @@ import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=sit1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=reconnect2";
+import { connect, orient, turnDelta } from "./online.js?v=orient1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -309,17 +309,15 @@ function frame() {
   );
   v = body?.speed ?? 0;
   if (body) {
-    yaw = body.heading;
     const f = 1 - Math.exp(-dt * 22);
     car.visible = !body.hidden;
     pos.y += ((body.y ?? 0) + home.elevation(pos.x, pos.z) - pos.y) * f;
     pos.x += (body.x - pos.x) * f;
     pos.z += (body.z - pos.z) * f;
-    vehicles.coupe.rollWheels(car, body, dt);
-    car.rotation.set(body.pitch, yaw, body.roll, "YXZ");
+    yaw = orient(car, body, dt, f);
   }
   let dx, dz;
-  chase += (yaw - chase) * (1 - Math.exp(-dt * 6));
+  chase += turnDelta(chase, body?.heading ?? yaw) * (1 - Math.exp(-dt * 6));
   dx = -Math.sin(chase);
   dz = -Math.cos(chase);
   cam.fov = build ? 65 : 58 + Math.abs(v) * 0.36;
