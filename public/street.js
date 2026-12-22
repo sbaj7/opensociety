@@ -1,3 +1,4 @@
+import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
 import { heavy } from "./vehicles.js?v=b5";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=curve2";
@@ -161,9 +162,15 @@ export function streets(scene, roads, sun, renderer, car, home) {
     MIX = ["sedan", "taxi", "suv", "sedan", "suv", "van", "taxi", "sedan"],
     TYPE = { sedan: 0, suv: 1, taxi: 2 },
     BODY = [0x0f1113, 0xdadcdc, 0x3c4146, 0x8c9194, 0x16243c, 0x5c1318, 0x121416, 0xc9cbca],
-    walks = WALKS.map((ring) => {
-      const road = route([...ring, ring[0]]);
-      return { road, count: Math.ceil(road.length / 9) };
+    walks = WALKS.flatMap((ring, k) => {
+      const count = Math.ceil(route([...ring, ring[0]]).length / 9);
+      const paths = new Map();
+      return Array.from({ length: count }, (_, i) => {
+        const way = (i + k) % 2 ? 1 : -1, offset = ((i * 7) % 5) * .32 * way;
+        if (!paths.has(offset)) paths.set(offset, footpath(ring, offset));
+        return { path: paths.get(offset), way, id: i + k * 4,
+          speed: 1.1 + .09 * (i % 6), phase: i * 11.3 + k * 7 };
+      });
     });
   function vehicle(kind, x, z, angle, tint, braking = false) {
     const type = TYPE[kind];
@@ -226,18 +233,11 @@ export function streets(scene, roads, sun, renderer, car, home) {
       PARKED.forEach(([x, z, dx, dz], i) =>
         vehicle(MIX[(i * 5 + 1) % 8], x, z, Math.atan2(dx, dz), i * 5 + 2),
       );
-      walks.forEach(({ road, count }, k) => {
-        for (let i = 0; i < count; i++) {
-          const way = (i + k) % 2 ? 1 : -1,
-            t = (time * (1.1 + 0.09 * (i % 6)) + i * 11.3 + k * 7) % road.length,
-            s = way > 0 ? t : road.length - t,
-            [x, z] = road.point(s),
-            [u, v] = road.point((s + way * 0.6 + road.length) % road.length),
-            a = Math.atan2(u - x, v - z),
-            off = ((i * 7) % 5) * 0.32;
-          person(x - Math.cos(a) * off, z + Math.sin(a) * off, a, i + k * 4, t, pos);
-        }
-      });
+      for (const { path, way, speed, phase, id } of walks) {
+        const travelled = time * speed + phase;
+        const [x, z, heading] = path.at(way * travelled, way);
+        person(x, z, heading, id, travelled, pos);
+      }
     }
     trucks.finish();
     cars.finish();
