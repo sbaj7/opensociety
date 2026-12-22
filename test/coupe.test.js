@@ -15,10 +15,10 @@ test("car dimensions, steering, rolling and a subsequent live replacement", () =
     assert.ok(bounds.max.y > 1.25 && bounds.max.y < 1.4 && bounds.min.y < 0.01);
     const wheels = car.children.filter((m) => m.userData.wheel);
     assert.equal(wheels.length, 4);
-    rollWheels(car, { speed: 7, steer: 0.21 }, 0.05);
+    rollWheels(car, { speed: 7, steer: 0 }, 0.05);
     for (const wheel of wheels) {
       assert.ok(Math.abs(wheel.rotation.x + 1) < 1e-6);
-      assert.equal(wheel.rotation.y, wheel.position.z < 0 ? 0.21 : 0);
+      assert.equal(wheel.rotation.y, 0);
     }
     brakeLights(car, true);
     assert.ok(car.children.some((m) => m.material?.emissiveIntensity === 3));
@@ -133,9 +133,32 @@ test("suspension lets the chassis lean and dive without raising or tipping wheel
           assert.ok(Math.abs(point.y - car.position.y - 0.355) < 1e-6);
           point.setFromMatrixColumn(wheel.matrixWorld, 0);
           assert.ok(Math.abs(point.y) < 1e-6);
-          const angle = 2.3 + (wheel.userData.hub[2] < 0 ? 0.21 : 0);
+          const [x, , z] = wheel.userData.hub;
+          const angle =
+            2.3 + (z < 0 ? Math.atan(2.82 / (2.82 / Math.tan(0.21) + x)) : 0);
           assert.ok(Math.abs(point.x - Math.cos(angle)) < 1e-6);
         }
       }
+  }
+});
+
+test("each wheel follows its own arc around a common turn center in both gears", () => {
+  const car = coupe();
+  const wheels = car.children.filter((m) => m.userData.wheel);
+  for (const steer of [-0.6, 0.6, -0.05, 0.05]) {
+    const radius = 2.82 / Math.tan(steer);
+    rollWheels(car, { speed: 4, steer }, 0.05);
+    for (const w of wheels) {
+      const { x, z } = w.position;
+      const axleAngle = w.rotation.y;
+      if (z < 0)
+        assert.ok(Math.abs(2.82 / Math.tan(axleAngle) - x - radius) < 1e-8);
+      else assert.equal(axleAngle, 0);
+      const distance =
+        (Math.hypot(radius + x, 1.41 - z) * 0.2) / Math.abs(radius);
+      assert.ok(Math.abs(-w.userData.spin * 0.35 - distance) < 1e-9);
+    }
+    rollWheels(car, { speed: -4, steer }, 0.05);
+    assert.ok(wheels.every((w) => Math.abs(w.userData.spin) < 1e-10));
   }
 });

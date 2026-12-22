@@ -452,13 +452,23 @@ const inverseTilt = new T.Quaternion();
 export function rollWheels(car, body, dt) {
   tilt.set(body.pitch ?? 0, 0, body.roll ?? 0);
   inverseTilt.setFromEuler(tilt).invert();
+  // Ackermann geometry for the rendered 2.82 m wheelbase. Positive steer
+  // turns toward -X. Work in curvature to avoid dividing by zero at center.
+  const tangent = Math.tan(body.steer ?? 0);
+  const curvature = tangent / 2.82;
+  const advance = (dt * body.speed) / 0.35;
   for (const w of car.children) {
     if (!w.userData.wheel) continue;
     const hub = w.userData.hub;
-    w.userData.spin =
-      (w.userData.spin - (dt * body.speed) / 0.35) % (2 * Math.PI);
+    const forward = 1 + hub[0] * curvature;
+    const cross = hub[2] < 0 ? tangent : 0;
+    const steer = cross ? Math.atan2(cross, forward) : 0;
+    const travel = cross
+      ? Math.sqrt(forward * forward + cross * cross)
+      : forward;
+    w.userData.spin = (w.userData.spin - advance * travel) % (2 * Math.PI);
     w.position.fromArray(hub).applyQuaternion(inverseTilt);
-    w.rotation.set(w.userData.spin, hub[2] < 0 ? body.steer : 0, 0, "YXZ");
+    w.rotation.set(w.userData.spin, steer, 0, "YXZ");
     if (tilt.x || tilt.z) w.quaternion.premultiply(inverseTilt);
   }
 }
