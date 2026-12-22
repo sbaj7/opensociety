@@ -1,3 +1,5 @@
+import { plazaGarden } from "./plaza-garden.js";
+import { plazaKiosks } from "./plaza-kiosks.js";
 import { grove } from "./trees.js?v=leaf1";
 import * as T from "./three.module.min.js";
 import { outfit } from "./people.js?v=sit1";
@@ -89,7 +91,6 @@ export function furniture(group, data, elevation) {
   const shapes = {
     box: new T.BoxGeometry(),
     tube: new T.CylinderGeometry(0.5, 0.5, 1, 10),
-    tub: new T.CylinderGeometry(0.5, 0.36, 1, 18),
     trunk: new T.CylinderGeometry(0.36, 0.5, 1, 8),
     cone: new T.ConeGeometry(0.5, 1, 8, 1, true),
     ball: new T.IcosahedronGeometry(0.5, 1),
@@ -117,12 +118,11 @@ export function furniture(group, data, elevation) {
   for (const [x, z] of UMBRELLAS) {
     const y = floor(x, z),
       turn = rand() * 6;
-    add("cone", x, y + 2.55, z, 2.7, 0.55, 2.7, 0xe9a92c, turn);
     add("tube", x, y + 1.4, z, 0.05, 2.8, 0.05, 0xd8d2c4);
     add("tube", x, y + 0.04, z, 0.6, 0.08, 0.6, 0x3a3c3e);
-    add("tube", x, y + 0.73, z, 0.76, 0.03, 0.76, 0x4b4f52);
+    add("tube", x, y + 0.73, z, 0.76, 0.03, 0.76, 0x2b8cb7);
     const seats = 2 + Math.floor(rand() * 3),
-      tone = pick([0x2b9ac0, 0x4b4038, 0x4b4038]);
+      tone = pick([0x238dc3, 0x367fa5, 0x267da4]);
     for (let i = 0; i < seats; i++) {
       const a = turn + (i * 6.283) / seats + rand() * 0.5,
         r = 0.72 + rand() * 0.3,
@@ -132,55 +132,20 @@ export function furniture(group, data, elevation) {
         c = Math.cos(a);
       chairs.push({ x: X, z: Z, turn: a });
       add("box", X, y + 0.45, Z, 0.4, 0.03, 0.4, tone, a);
-      add("box", X + s * 0.2, y + 0.72, Z + c * 0.2, 0.38, 0.3, 0.02, tone, a, 0.14);
+      for (let j = 0; j < 6; j++) {
+        const offset = 0.183 + j * 0.007;
+        add("box", X + s * offset, y + 0.556 + j * 0.046, Z + c * offset, 0.38, 0.033, 0.018, tone, a, 0.15);
+      }
       for (const p of [-0.17, 0.17])
         for (const q of [-0.17, 0.19])
-          add("box", X + c * p + s * q, y + (q > 0 ? 0.38 : 0.22), Z - s * p + c * q, 0.022, q > 0 ? 0.76 : 0.44, 0.022, tone, a);
+          add("box", X + c * p + s * q, y + (q > 0 ? 0.4 : 0.22), Z - s * p + c * q, 0.022, q > 0 ? 0.8 : 0.44, 0.022, tone, a);
     }
   }
-  // Cream tubs: some hold clipped cones, the rest tulips.
-  TUBS.forEach(([x, z], i) => {
-    const y = floor(x, z);
-    add("tub", x, y + 0.42, z, 1.15, 0.84, 1.15, 0xcfc8b8);
-    add("tube", x, y + 0.82, z, 1.24, 0.1, 1.24, 0xd9d3c5);
-    add("tube", x, y + 0.86, z, 1.02, 0.05, 1.02, 0x33281f);
-    if (i % 4 === 1) {
-      for (let k = 0; k < 4; k++)
-        add("ball", x, y + 1.05 + k * 0.32, z, 0.98 - k * 0.22, 0.6, 0.98 - k * 0.22, 0x3f6428, rand() * 6);
-      return;
-    }
-    for (let k = 0; k < 16; k++) {
-      const a = rand() * 6.283,
-        r = Math.sqrt(rand()) * 0.46,
-        h = 0.24 + rand() * 0.22,
-        X = x + Math.cos(a) * r,
-        Z = z + Math.sin(a) * r;
-      add("spike", X, y + 0.86 + h / 2, Z, 0.17, h, 0.17, 0x4a7a35, a);
-      add("ball", X, y + 0.88 + h, Z, 0.09, 0.13, 0.09, pick([0xe9b92e, 0xd6473c, 0xf0e8dc, 0x8d4a9c]));
-    }
-  });
+  plazaGarden(group, UMBRELLAS, TUBS, floor, rand);
   for (const [x, z] of BOULDERS)
     add("rock", x, floor(x, z) + 0.28, z, 1.35 + rand() * 0.5, 0.8, 0.95, 0x9c958b, 0.5 + rand() * 0.5);
 
-  // Weathering-steel kiosk and the small Eataly stand.
-  function kiosk(x, z, w, h, d, color, ry) {
-    const y = floor(x, z),
-      s = Math.sin(ry),
-      c = Math.cos(ry);
-    const at = (l, f) => [x + l * c + f * s, z - l * s + f * c];
-    add("box", x, y + h / 2, z, w, h, d, color, ry);
-    add("box", x, y + h + 0.06, z, w + 0.3, 0.12, d + 0.3, 0x3a241a, ry);
-    for (const side of [-1, 1])
-      for (let f = -d / 2 + 0.05; f <= d / 2; f += 0.95) {
-        const [X, Z] = at((side * w) / 2, f);
-        add("box", X, y + h / 2, Z, 0.07, h, 0.05, 0x46261a, ry);
-      }
-    const [X, Z] = at(-w / 2 - 0.02, 0);
-    add("box", X, y + 1.55, Z, 0.05, 1.05, d * 0.42, 0xffd58f, ry);
-    add("box", X, y + 0.98, Z, 0.4, 0.06, d * 0.46, 0x5a4636, ry);
-  }
-  kiosk(53.2, -14.8, 4.3, 2.8, 6.2, 0x7d3a22, -0.1);
-  kiosk(74, -111.6, 2.5, 2.7, 3.2, 0x5a4a4c, -0.12);
+  group.add(plazaKiosks(floor));
 
   // Traffic signals: steel pole, truss arm, yellow three-lamp heads.
   const blades = [],
@@ -329,8 +294,8 @@ export function furniture(group, data, elevation) {
     list.forEach(([matrix, color], i) => {
       m.setMatrixAt(i, matrix);
       tint.set(color);
-      // Lamps, signal lenses and the kiosk hatch read as lit.
-      if ([0xffd99a, 0x35ff9a, 0x8dffb0, 0xffd58f].includes(color)) tint.multiplyScalar(4);
+      // Lamps and signal lenses read as lit.
+      if ([0xffd99a, 0x35ff9a, 0x8dffb0].includes(color)) tint.multiplyScalar(4);
       m.setColorAt(i, tint);
     });
     m.castShadow = m.receiveShadow = true;

@@ -2,7 +2,7 @@ import { finishRoad } from "./road-surface.js?v=1";
 import { roadWear } from "./road-wear.js?v=row1";
 import * as T from "./three.module.min.js";
 import { markings } from "./markings.js?v=b2";
-import { furniture } from "./plaza.js?v=leaf1";
+import { furniture } from "./plaza.js?v=plate1";
 // The spawn block (5 Ave / Broadway, 22-25 St) from surveyed city geometry.
 // Data: runtime/block.mjs. Everything here is scenery, never shared state.
 export const CURB = 0.13;
@@ -88,10 +88,15 @@ export async function block(scene, look, asphaltMap) {
     map: asphaltMap, aoMap: roadWear(data.region),
   })), 1));
   // Pedestrian plazas are street level: tan epoxy gravel over old roadway.
-  const gravel = material(2, {
-    map: asphaltMap,
-    color: new T.Color(2.5, 2.2, 1.95),
-  });
+  const gravel = material(2, { map: asphaltMap });
+  // Pale resin-bound aggregate, with smaller grains than the traffic lanes.
+  gravel.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+      float fleck = texture2D(map, vMapUv * 3.3).r;
+      float mottling = texture2D(map, vMapUv * .74).r;
+      diffuseColor.rgb *= vec3(.48,.412,.326) * clamp(.73 + 2.4*fleck + 1.1*mottling,.65,1.38);
+    `);
+  };
   sheet(data.plaza, 0.03, gravel);
   sheet(data.median, 0.031, gravel);
   // Worth Square is paved; Madison Square is lawn under the surveyed paths.

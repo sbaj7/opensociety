@@ -9,7 +9,7 @@ import { asphalt } from "./asphalt.js";
 import { measure } from "./street-level.js?v=town1";
 import { shopClock } from "./shopfront.js?v=town1";
 import { surfaces } from "./textures.js?v=asphalt1";
-import { block } from "./block.js?v=asphalt1";
+import { block } from "./block.js?v=plate1";
 import { landmarks, showLandmark } from "./landmarks.js?v=prow1";
 import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
