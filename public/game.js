@@ -1,3 +1,4 @@
+import { cockpit, driverCamera } from "./driver-camera.js";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
@@ -146,9 +147,11 @@ const stream = streamTiles({
     (key) => session.key(key),
   );
 const car = vehicles.coupe.coupe(0xc32323);
-scene.add(car);
+scene.add(car, cam);
+let interior;
 const ambience = streets(scene, roads, sun, r, car, home);
-let chase = world.spawn[2],
+let driverView = new URLSearchParams(location.search).get("view") === "driver",
+  chase = world.spawn[2],
   yaw = chase,
   v = 0,
   build = false,
@@ -194,6 +197,7 @@ onkeydown = (e) => {
   if (!build && !e.repeat) {
     if (key === "e" && !$("action").hidden) session.action();
     else if (exhibits.accepts(key)) session.key(key);
+    else if (key === "c") driverView = !driverView;
   }
   if (key.startsWith("arrow") || key === " ") e.preventDefault();
   keys[key] = true;
@@ -320,8 +324,19 @@ function frame() {
   chase += turnDelta(chase, body?.heading ?? yaw) * (1 - Math.exp(-dt * 6));
   dx = -Math.sin(chase);
   dz = -Math.cos(chase);
-  cam.fov = build ? 65 : 58 + Math.abs(v) * 0.36;
-  cam.updateProjectionMatrix();
+  const seated = driverView && !build && !fixed && !body?.hidden;
+  if (interior) interior.root.visible = seated;
+  if (seated) {
+    driverCamera(cam, car, yaw);
+    interior ??= cockpit(cam);
+    const lock = (body?.steer ?? 0) * 13;
+    interior.wheel.rotation.z += (lock - interior.wheel.rotation.z) * (1 - Math.exp(-dt * 22));
+  }
+  else {
+    cam.near = 0.15;
+    cam.fov = build ? 65 : 58 + Math.abs(v) * 0.36;
+    cam.updateProjectionMatrix();
+  }
   const target = build ? focus : pos;
   if (build) {
     const [a, b, c, d] = world.coverage;
@@ -331,7 +346,7 @@ function frame() {
       "X " + Math.round(focus.x) + " · Z " + Math.round(focus.z);
     cam.position.set(focus.x, zoom, focus.z + zoom * 0.24);
     cam.lookAt(focus);
-  } else {
+  } else if (!seated) {
     cam.position.set(pos.x - dx * 8, pos.y + 3.4, pos.z - dz * 8);
     cam.lookAt(pos.x + dx * 5, pos.y + 1.55, pos.z + dz * 5);
   }
@@ -354,7 +369,7 @@ function frame() {
     mesh.visible =
       !peer.hidden &&
       Math.hypot(x, z) > 3.9 &&
-      (build || along > 0 || along < -10 || Math.abs(x * dz - z * dx) > 2);
+      (seated || build || along > 0 || along < -10 || Math.abs(x * dz - z * dx) > 2);
   }
   $("district").textContent =
     Math.hypot(pos.x, pos.z) < 450 ? "FLATIRON DISTRICT" : "MANHATTAN";

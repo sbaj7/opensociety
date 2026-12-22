@@ -37,7 +37,7 @@
         <section>
           <div><em id="speed">0</em> MPH</div>
           <strong id="district">FLATIRON DISTRICT</strong>
-          <div id="hint">WASD or arrows · Space to brake</div>
+          <div id="hint">WASD or arrows · Space to brake · C camera</div>
         </section>
       </footer>
       <div id="touch">
@@ -47,7 +47,7 @@
       <div id="message" role="status" hidden></div>
     </main>
     <script type="module">
-      import("/game.js?v=row1").catch((e) => {
+      import("/game.js?v=seat1").catch((e) => {
         console.error(e);
         const m = document.getElementById("message");
         m.hidden = false;
