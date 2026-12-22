@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import { LANES, route } from "./signals.js?v=sit1";
+import { LANES, route } from "./signals.js?v=exit1";
 
 // Build a single-channel wear map in world metres. A car's two wheel paths
 // follow the same swept turns used by traffic. Apply only to the asphalt.
