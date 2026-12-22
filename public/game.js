@@ -1,4 +1,4 @@
-import { vehicles, watchVehicles } from "./vehicle-live.js?v=3";
+import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
@@ -6,9 +6,9 @@ import { block } from "./block.js?v=b11";
 import { LOOKS, MODELS } from "./neighbours.js?v=b9";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
-import { streets } from "./street.js?v=van1";
+import { streets } from "./street.js?v=pool1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=focus1";
+import { connect } from "./online.js?v=pool1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),

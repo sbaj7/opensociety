@@ -1,8 +1,7 @@
 import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
-import { heavy } from "./vehicles.js?v=van1";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=glide1";
-import { vehicles, liveFleet, onVehicleChange, registerWalker } from "./vehicle-live.js?v=3";
+import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd } from "./people.js?v=stance1";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
@@ -157,7 +156,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     }
   props.finish();
   leaves.finish();
-  const trucks = heavy(scene),
+  const trucks = liveHeavy(scene),
     drive = signalled(),
     MIX = ["sedan", "taxi", "suv", "sedan", "suv", "van", "taxi", "sedan"],
     TYPE = { sedan: 0, suv: 1, taxi: 2 },

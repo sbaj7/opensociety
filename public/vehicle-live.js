@@ -3,7 +3,8 @@ import * as coupe from "./coupe.js";
 import * as fleet from "./fleet.js";
 import * as reflections from "./reflections.js";
 import * as walkers from "./walkers.js";
-export const vehicles = { coupe, fleet, reflections, walkers };
+import * as trucks from "./vehicles.js?v=van1";
+export const vehicles = { coupe, fleet, reflections, walkers, vehicles: trucks };
 export function registerWalker() {
   onVehicleChange("walkers", (mod) => {
     if (typeof mod.walk !== "function") throw Error("Invalid walker animation");
@@ -85,16 +86,22 @@ export function watchVehicles() {
   check();
 }
 export function liveFleet(scene) {
+  return livePool(scene, "fleet", "traffic", "reset", onVehicleChange);
+}
+export function liveHeavy(scene, register = onVehicleChange) {
+  return livePool(scene, "vehicles", "heavy", "begin", register);
+}
+function livePool(scene, name, factory, begin, register) {
   function make(mod) {
     const root = new T.Group(),
-      cars = mod.traffic(root);
-    for (const fn of ["reset", "add", "finish"])
-      if (typeof cars[fn] !== "function") throw Error("Invalid fleet");
+      cars = mod[factory](root);
+    for (const fn of [begin, "add", "finish"])
+      if (typeof cars[fn] !== "function") throw Error("Invalid " + name);
     return { root, cars };
   }
-  let active = make(vehicles.fleet);
+  let active = make(vehicles[name]);
   scene.add(active.root);
-  onVehicleChange("fleet", (mod) => {
+  register(name, (mod) => {
     const next = make(mod);
     scene.add(next.root);
     scene.remove(active.root);
@@ -108,8 +115,8 @@ export function liveFleet(scene) {
     active = next;
   });
   return {
-    reset() {
-      active.cars.reset();
+    [begin]() {
+      active.cars[begin]();
     },
     add(...args) {
       active.cars.add(...args);

@@ -73,3 +73,49 @@ test("a new revision bypasses backoff for a broken asset", async () => {
   await sync({ fleet: "0000000000000002" });
   assert.equal(active.fleet, "new");
 });
+
+test("two running scenes can swap vans, buses and stop lights without losing other objects", async () => {
+  const { liveHeavy } = await import("../public/vehicle-live.js");
+  const { Scene, Group } = await import("../public/three.module.min.js");
+  const mod = await import("../public/vehicles.js");
+  const clients = [0, 1].map(() => {
+    const scene = new Scene(),
+      player = new Group(),
+      handlers = new Map();
+    scene.add(player);
+    const pool = liveHeavy(scene, (name, apply) => handlers.set(name, apply));
+    const draw = () => {
+      pool.begin();
+      pool.add("van", 0, 0, 0, 0, 0, true);
+      pool.add("bus", 0, 0, 15, 0);
+      pool.add("car", 0, 0, 25, 0, 0, true);
+      pool.finish();
+      assert.equal(scene.children.length, 2);
+      assert.equal(scene.children[0], player);
+      assert.equal(scene.children[1].children.filter((m) => m.count).length, 6);
+    };
+    draw();
+    const old = scene.children[1];
+    let disposed = 0;
+    old.children.forEach((m) =>
+      m.geometry.addEventListener("dispose", () => disposed++),
+    );
+    const sync = rendererUpdater(
+      { vehicles: mod },
+      handlers,
+      async (url) =>
+        url.includes("1111111111111111") ? { heavy: () => ({}) } : mod,
+      () => {},
+    );
+    return async () => {
+      await sync({ vehicles: "1111111111111111" });
+      assert.equal(scene.children[1], old);
+      draw();
+      await sync({ vehicles: "2222222222222222" });
+      assert.notEqual(scene.children[1], old);
+      assert.equal(disposed, old.children.length);
+      draw();
+    };
+  });
+  await Promise.all(clients.map((run) => run()));
+});

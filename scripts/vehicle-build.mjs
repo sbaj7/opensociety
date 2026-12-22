@@ -1,7 +1,7 @@
 // Only reviewed, same-origin renderer modules are reloadable.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-const names = ["coupe", "fleet", "reflections", "walkers"];
+const names = ["coupe", "fleet", "reflections", "walkers", "vehicles"];
 const manifest = Object.fromEntries(
   names.map((name) => [
     name,
