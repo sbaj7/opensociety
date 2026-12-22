@@ -133,8 +133,63 @@ function vehicle(suv, taxi) {
     }
   }
   if (taxi) {
+    // Two-sided roof light and front-door roundels. Bake the lettering
+    // into the existing batches so each cab needs no texture or extra draw.
     strip(trim, ink, 0, roof + 0.05, -0.23, 0.72, 0.079, 0.35);
-    strip(lights, 0xffdf86, 0, roof + 0.16, -0.23, 0.64, 0.18, 0.26);
+    strip(trim, ink, 0, roof + 0.161, -0.23, 0.67, 0.193, 0.26);
+    for (const side of [-1, 1]) {
+      add(
+        trim,
+        new T.CircleGeometry(0.188, 24).rotateY((side * Math.PI) / 2),
+        ink,
+        side * 0.939,
+        0.543,
+        0.366,
+      );
+      for (const [offset, w, h] of [
+        [0.085, 0.206, 0.046],
+        [-0.025, 0.047, 0.195],
+      ]) {
+        add(
+          paint,
+          new T.PlaneGeometry(w, h).rotateY((side * Math.PI) / 2),
+          white,
+          side * 0.942,
+          0.543 + offset,
+          0.366,
+        );
+      }
+      const y = roof + 0.16,
+        z = -0.23 + side * 0.132;
+      add(
+        lights,
+        new T.PlaneGeometry(0.634, 0.163).rotateY(side > 0 ? 0 : Math.PI),
+        0xffdf86,
+        0,
+        y,
+        z,
+      );
+      function stroke(x, dy, length, angle = 0) {
+        add(
+          lights,
+          new T.PlaneGeometry(0.022, length)
+            .rotateZ(angle)
+            .rotateY(side > 0 ? 0 : Math.PI),
+          ink,
+          side * x,
+          y + dy,
+          z + side * 0.003,
+        );
+      }
+      stroke(-0.198, 0, 0.126);
+      stroke(-0.198, 0.052, 0.108, Math.PI / 2);
+      stroke(-0.091, 0, 0.132, -0.32);
+      stroke(-0.051, 0, 0.132, 0.32);
+      stroke(-0.071, -0.014, 0.066, Math.PI / 2);
+      stroke(0.065, 0, 0.146, 0.61);
+      stroke(0.065, 0, 0.146, -0.61);
+      stroke(0.184, 0, 0.125);
+    }
   }
   return layers.map((parts) => {
     const vertices = [],
