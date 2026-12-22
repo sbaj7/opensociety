@@ -1,3 +1,4 @@
+import { createCurbs } from "./midtown-curbs.js";
 import { districtName } from "./areas.js";
 import { decorateMidtown, removeMidtown } from "./midtown-signs.js";
 import { rearMirror } from "./rear-mirror.js?v=2";
@@ -63,6 +64,7 @@ ground.receiveShadow = true;
 scene.add(ground);
 const home = await block(scene, look, pavement.map);
 // Surveyed curb-to-curb widths and lane counts from runtime/widths.mjs.
+const curbs = createCurbs(scene);
 const roadWidth = (road) =>
   road[2] || (/AVE|BROADWAY|23 ST/.test(road[0]) ? 17 : 9.1);
 function addRoad(road, seed = false) {
@@ -71,7 +73,10 @@ function addRoad(road, seed = false) {
     rank = width < 11 ? 0 : width < 15 ? 1 : width < 19 ? 2 : 3,
     group = new T.Group();
   scene.add(group);
-  if (!seed) roads.push(road);
+  if (!seed) {
+    roads.push(road);
+    curbs.add(road);
+  }
   for (let i = 1; i < pts.length; i++) {
     const [x, z] = pts[i - 1],
       [u, v] = pts[i];
@@ -88,6 +93,7 @@ function addRoad(road, seed = false) {
   return { group, road };
 }
 function removeRoad({ group, road }) {
+  curbs.remove(road);
   roads.splice(roads.indexOf(road), 1);
   scene.remove(group);
   group.children.forEach((m) => m.geometry.dispose());
