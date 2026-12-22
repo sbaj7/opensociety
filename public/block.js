@@ -1,3 +1,4 @@
+import { finishRoad } from "./road-surface.js?v=1";
 import { roadWear } from "./road-wear.js?v=row1";
 import * as T from "./three.module.min.js";
 import { markings } from "./markings.js?v=b2";
@@ -83,7 +84,9 @@ export async function block(scene, look, asphaltMap) {
     0.022,
     lift(look.ground(0xa8a39b), 0),
   );
-  sheet(data.road, 0.026, material(1, { map: asphaltMap, aoMap: roadWear(data.region) }));
+  sheet(data.road, 0.026, lift(finishRoad(new T.MeshStandardMaterial({
+    map: asphaltMap, aoMap: roadWear(data.region),
+  })), 1));
   // Pedestrian plazas are street level: tan epoxy gravel over old roadway.
   const gravel = material(2, {
     map: asphaltMap,

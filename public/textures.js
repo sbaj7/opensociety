@@ -1,3 +1,4 @@
+import { finishRoad } from "./road-surface.js?v=1";
 import { WALK_AGE, WALL_AGE } from "./weather.js?v=age1";
 import { VERTEX, signAtlas, street } from "./street-level.js?v=town1";
 import { clock } from "./shopfront.js?v=town1";
@@ -421,7 +422,7 @@ float roughnessFactor = roughness * ormTex.g;`,
   const roadMaterials = [];
   function roadMaterial(rank) {
     if (roadMaterials[rank]) return roadMaterials[rank];
-    const m = new T.MeshLambertMaterial({
+    const m = new T.MeshStandardMaterial({
       map: road.map,
       polygonOffset: true,
       polygonOffsetFactor: -1 - rank,
@@ -490,7 +491,7 @@ surface = mix(surface, vec3(0.93, 0.68, 0.12), clamp(yellow * body * wear, 0.0, 
 diffuseColor.rgb *= surface;`,
         );
     };
-    m.customProgramCacheKey = () => "road";
+    finishRoad(m, true);
     return (roadMaterials[rank] = m);
   }
   function roadGeometry(a, b, width, lanes, park, oneWay) {
