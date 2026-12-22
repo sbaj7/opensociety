@@ -238,10 +238,10 @@ export function traffic() {
     rate = 1 / (STEP * EVERY);
   let last = -Infinity;
   const planned = (car, age) => {
-    const i = Math.floor(age * rate),
-      a = car.path[i],
-      b = car.path[i + 1] ?? a;
-    return a === undefined ? Infinity : a + (b - a) * (age * rate - i);
+    const sample = age * rate, i = Math.floor(sample);
+    // Hold the final position for one sample before releasing late cars.
+    if (i + 1 >= car.path.length) return car.path[i] ?? Infinity;
+    return distanceAt(car.path, i, sample - i);
   };
   // Calls draw(x, z, angle, car, braking) for every vehicle at time t.
   return (t, draw, drivers = []) => {

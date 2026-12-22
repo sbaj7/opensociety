@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { distanceAt, LANES, solve } from "../public/signals.js";
+import { distanceAt, LANES, solve, traffic } from "../public/signals.js";
 
 test("traffic carries speed across samples without overshooting a stop", () => {
   const h = 1e-5;
@@ -25,4 +25,20 @@ test("traffic carries speed across samples without overshooting a stop", () => {
   });
   assert.ok(oldJump > 0.5);
   assert.ok(largestJump < 0.001);
+});
+
+test("the interactive queue draws smooth motion between scheduled samples", () => {
+  const drive = traffic(), [x0, z0] = LANES[0].line[0];
+  function distance(t) {
+    let nearest = Infinity;
+    drive(t, (x, z) => {
+      nearest = Math.min(nearest, Math.hypot(x - x0, z - z0));
+    });
+    assert.ok(nearest < 4);
+    return nearest;
+  }
+  const t = LANES[0].enter[0] + 0.5, h = 0.0001;
+  const left = distance(t - h), center = distance(t), right = distance(t + h);
+  const jump = Math.abs((right - center) / h - (center - left) / h);
+  assert.ok(jump < 0.001, `speed changes by ${jump} m/s between frames`);
 });
