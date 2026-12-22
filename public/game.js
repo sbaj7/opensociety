@@ -1,4 +1,4 @@
-import { cockpit, driverCamera } from "./driver-camera.js?v=3";
+import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
@@ -334,6 +334,7 @@ function frame() {
   if (seated) {
     driverCamera(cam, car, yaw);
     interior ??= cockpit(cam);
+    interior.update(v, yaw, body?.braking);
     const lock = (body?.steer ?? 0) * 13;
     interior.wheel.rotation.z += (lock - interior.wheel.rotation.z) * (1 - Math.exp(-dt * 22));
   }

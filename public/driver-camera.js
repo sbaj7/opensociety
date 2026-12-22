@@ -1,3 +1,4 @@
+import { instruments } from "./instruments.js";
 import * as T from "./three.module.min.js";
 // The factory coupe faces -Z. Sit just left of centre and let the near
 // plane clear the opaque windshield while retaining the hood and fenders.
@@ -54,9 +55,11 @@ export function cockpit(camera) {
     mat.transparent = true;
     mat.depthFunc = T.AlwaysDepth; // covers the car, but still leaves depth
   }
+  const panel = instruments();
+  root.add(panel.mesh);
   root.renderOrder = 100;
-  [dash, lip, piping, wheel, stripe].forEach((mesh, index) => {
+  [dash, lip, piping, panel.mesh, wheel, stripe].forEach((mesh, index) => {
     mesh.renderOrder = 100 + index;
   });
-  return { root, wheel };
+  return { root, wheel, update: panel.update };
 }
