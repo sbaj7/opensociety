@@ -5,7 +5,7 @@ import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
 import { block } from "./block.js?v=row1";
 import { LOOKS, MODELS } from "./neighbours.js?v=row1";
-import { streamTiles } from "./tiles.js?v=w1";
+import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=exit1";
 const world = await (await fetch("/world.json")).json();
@@ -358,7 +358,9 @@ function frame() {
     cam.lookAt(...fixed.slice(3, 6));
   }
   ground.position.set(target.x, -0.2, target.z);
-  stream(target.x, target.z);
+  const travel = yaw - (body?.slip ?? 0);
+  const speed = build || fixed ? 0 : v;
+  stream(target.x, target.z, -Math.sin(travel) * speed, -Math.cos(travel) * speed);
   const drivers = [...session.peers.values()].map((p) => p.target);
   if (body) drivers.push(body);
   ambience(target, build, drivers.filter((d) => !d.hidden));

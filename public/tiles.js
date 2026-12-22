@@ -30,6 +30,8 @@ export function streamTiles({
 
   let cx,
     cz,
+    aimX,
+    aimZ,
     pending = 0,
     near = [];
   function move(x, z) {
@@ -57,8 +59,26 @@ export function streamTiles({
         if (!cells.has(id))
           cells.set(id, { id, x: ix, z: iz, refs: [], retry: 0, failures: 0 });
       }
-    const distance = (c) => (c.x - x) ** 2 + (c.z - z) ** 2;
-    near = [...cells.values()].sort((a, b) => distance(a) - distance(b));
+    near = [...cells.values()];
+    aimX = aimZ = undefined;
+  }
+
+  // Project four seconds along the actual direction of travel. Keep the
+  // current block first, and only reorder existing work, never expand the
+  // resident window or cancel a download just because the driver turned.
+  function prioritize(x, z, vx, vz) {
+    const seconds = Math.min(4, size / Math.max(1, Math.hypot(vx, vz)));
+    const px = Math.round((8 * (x + vx * seconds)) / size) / 8;
+    const pz = Math.round((8 * (z + vz * seconds)) / size) / 8;
+    if (px === aimX && pz === aimZ) return;
+    aimX = px;
+    aimZ = pz;
+    for (const c of near)
+      c.priority =
+        c.x === cx && c.z === cz
+          ? -1
+          : (c.x + 0.5 - px) ** 2 + (c.z + 0.5 - pz) ** 2;
+    near.sort((a, b) => a.priority - b.priority);
   }
 
   async function load(cell) {
@@ -131,10 +151,11 @@ export function streamTiles({
     else removeRoad(entry.handle);
   }
 
-  return function update(x, z) {
+  return function update(x, z, vx = 0, vz = 0) {
     const ix = Math.floor(x / size),
       iz = Math.floor(z / size);
     if (ix !== cx || iz !== cz) move(ix, iz);
+    prioritize(x, z, vx, vz);
     const start = performance.now();
     for (const cell of near) {
       if (pending >= 3) break;
