@@ -1,3 +1,4 @@
+import { nightFlight } from "./night-flight.js";
 import { details } from "./flatiron-detail.js";
 import { touchDrive } from "./touch-drive.js";
 import { createCurbs } from "./midtown-curbs.js?v=paint2";
@@ -155,6 +156,7 @@ function removeLot(l) {
 }
 for (const l of lots) addLot(l, true);
 const retireDetails = details(scene,lots,new Set([...models.keys(),...SITES.flatMap(s=>s[1])]),mobile);
+const updateFlight = nightFlight(scene,byId);
 const places = landmarks({
   scene, renderer: r, models, version: "msw2",
   refresh: (id) => byId.has(id) && landmark(byId.get(id)),
@@ -394,6 +396,7 @@ function frame() {
   const speed = build || fixed ? 0 : v;
   stream(target.x, target.z, -Math.sin(travel) * speed, -Math.cos(travel) * speed);
   places(cam.position, performance.now() / 1000);
+  updateFlight(cam.position);
   const drivers = [...session.peers.values()].map((p) => p.target);
   if (body) drivers.push(body);
   ambience(target, build, drivers.filter((d) => !d.hidden));
