@@ -1,13 +1,12 @@
 // Opt-in capture of the game canvas only. No microphone, page UI or uploads.
-export function recordClip(canvas, Recorder = globalThis.MediaRecorder) {
+export function recordClip(canvas, Recorder = globalThis.MediaRecorder, format) {
   return new Promise((resolve, reject) => {
     if (!Recorder || !canvas.captureStream)
       return reject(Error("Recording unavailable"));
-    const mimeType = [
-      "video/mp4;codecs=avc1.42002a",
-      "video/webm;codecs=vp9",
-      "video/webm",
-    ].find((type) => Recorder.isTypeSupported(type));
+    // ?capture=1&format=webm bypasses unreliable H.264 encoders.
+    const codecs = ["video/webm;codecs=vp9", "video/webm"];
+    if (format !== "webm") codecs.unshift("video/mp4;codecs=avc1.42002a");
+    const mimeType = codecs.find((type) => Recorder.isTypeSupported(type));
     if (!mimeType) return reject(Error("No supported video codec"));
     const stream = canvas.captureStream(30);
     const chunks = [];
@@ -50,7 +49,8 @@ export function enableClips(canvas) {
     button.disabled = true;
     button.textContent = "Recording…";
     try {
-      const clip = await recordClip(canvas);
+      const format = new URLSearchParams(location.search).get("format");
+      const clip = await recordClip(canvas, globalThis.MediaRecorder, format);
       const link = document.createElement("a");
       link.href = URL.createObjectURL(clip);
       link.download =
