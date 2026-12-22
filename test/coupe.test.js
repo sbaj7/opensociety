@@ -184,3 +184,26 @@ test("contact shade stays flat on bends and clears when a rule lifts the car", (
   rollWheels(car, body, 0.016);
   assert.equal(patch.visible, true);
 });
+test("both reversing lamps are visible from behind only on the reversing player", () => {
+  const car = coupe(),
+    peer = car.clone();
+  const lights = (group) => group.children.find((m) => m.userData.reverseLight);
+  assert.equal(lights(car).visible, false);
+  assert.equal(lights(car).geometry.index.count, 12);
+  const update = (mesh, speed) => rollWheels(mesh, { speed, steer: 0 }, 0.016);
+  update(car, -2);
+  update(peer, 3);
+  assert.equal(lights(car).visible, true);
+  assert.equal(lights(peer).visible, false);
+  car.updateMatrixWorld();
+  for (const side of [-1, 1]) {
+    const eye = new T.Vector3(0, 1.3, 10);
+    const dir = new T.Vector3(side * 0.352, 0.59, 2.276).sub(eye).normalize();
+    const hit = new T.Raycaster(eye, dir).intersectObject(car)[0];
+    assert.equal(hit.object === lights(car), true);
+  }
+  update(car, 0);
+  update(peer, -0.1);
+  assert.equal(lights(car).visible, false);
+  assert.equal(lights(peer).visible, true);
+});

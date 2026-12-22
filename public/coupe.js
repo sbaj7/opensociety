@@ -76,6 +76,10 @@ function batch(parent) {
       const mesh = new T.Mesh(g, mat);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.userData.brakeLight = !!mat.userData.brakeLight;
+      if (mat.userData.reverseLight) {
+        mesh.userData.reverseLight = true;
+        mesh.visible = mesh.castShadow = mesh.receiveShadow = false;
+      }
       parent.add(mesh);
     }
   }
@@ -122,6 +126,8 @@ export function coupe(color = 0x0aadb3) {
     silver = finish(0xbcc5ce, 0.21, 0.74),
     red = finish(0xd31222),
     white = finish(0xfff5d4);
+  const reverse = new T.MeshBasicMaterial({ color: 0xf3fbff });
+  reverse.userData.reverseLight = true;
   red.userData.brakeLight = true;
   white.emissive.setHex(0xffedcb);
   const zList = stations
@@ -266,6 +272,10 @@ export function coupe(color = 0x0aadb3) {
     );
     add(black, new T.BoxGeometry(0.03, 0.025, 0.157), s * 0.946, 0.736, 0.486);
     add(black, new T.BoxGeometry(0.095, 0.075, 1.95), s * 0.884, 0.166, 0);
+    // Fit both clear lenses into the existing rear fascia. The two lit
+    // faces share one batch, hidden entirely when the car isn't backing up.
+    add(silver, new T.BoxGeometry(0.154, 0.038, 0.014), s * 0.352, 0.59, 2.267);
+    add(reverse, new T.PlaneGeometry(0.144, 0.03), s * 0.352, 0.59, 2.276);
     // Wraparound light strips, vents, and stainless exhaust tips.
     line(
       red,
@@ -491,6 +501,11 @@ export function rollWheels(car, body, dt) {
   const curvature = tangent / 2.82;
   const advance = (dt * body.speed) / 0.35;
   for (const w of car.children) {
+    if (w.userData.reverseLight) {
+      // Server speed is shared even when the driver uses a custom controller.
+      w.visible = body.speed < 0;
+      continue;
+    }
     if (w.userData.contactPatch) {
       w.visible = Math.abs(body.y ?? 0) < 0.05;
       w.position.set(0, 0.039, 0).applyQuaternion(inverseTilt);
