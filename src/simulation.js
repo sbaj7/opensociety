@@ -91,8 +91,11 @@ function contact(x, z, heading, latest) {
 }
 export function advance(b, controls, latest, run) {
   const [gas, turn, brake] = controls;
-  if (run) run(b, controls);
-  else drive(b, gas, turn, brake, 0.05);
+  if (run) {
+    // The custom controller owns the pose. Retire the stock spring velocity.
+    b.rollRate = b.pitchRate = 0;
+    run(b, controls);
+  } else drive(b, gas, turn, brake, 0.05);
   const angle = b.heading - b.slip,
     mx = -Math.sin(angle) * b.speed * 0.05,
     mz = -Math.cos(angle) * b.speed * 0.05;

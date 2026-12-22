@@ -72,6 +72,8 @@ export function leaveRule(c) {
   c.player.speed =
     c.player.pitch =
     c.player.roll =
+    c.player.rollRate =
+    c.player.pitchRate =
     c.player.slip =
     c.player.steer =
       0;
