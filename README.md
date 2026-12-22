@@ -75,3 +75,5 @@ Publish ordinary JSON over HTTP or save a definition with a relative sourceFile 
 The two-client [integration proof](scripts/live-rules-proof.mjs) publishes and then disables relay-proof in the target room. For a disposable test use DB_PATH=:memory: npm start in one terminal and the following in another.
 
     node scripts/live-rules-proof.mjs http://127.0.0.1:8080
+
+Press **P** in the web game to save a JPEG of the current view without the HUD. Active world controls take priority.

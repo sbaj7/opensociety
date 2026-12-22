@@ -164,9 +164,25 @@ $("action").onclick = () => {
   session.action();
   $("action").blur();
 };
+// Capture just the WebGL scene, without browser chrome or HUD controls.
+function savePhoto() {
+  r.render(scene, cam);
+  r.domElement.toBlob((blob) => {
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "opensociety-" + Date.now() + ".jpg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }, "image/jpeg", 0.96);
+}
 onkeydown = (e) => {
   const key = e.key.toLowerCase();
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  if (key === "p" && !e.repeat && !exhibits.accepts(key)) {
+    savePhoto();
+    return;
+  }
   if (key === "escape" && !e.repeat) {
     if (build) toggle();
     if (exhibits.joined()) session.join(null);
