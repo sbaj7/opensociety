@@ -17,6 +17,24 @@ const UMBRELLAS = [
   [73.9, -105.6], [71.1, -103.6], [67.2, -102.8], [68.9, -99.3],
   [73.1, -98.3], [65.4, -89.6], [58.5, -86.5], [60.7, -85], [64, -85.1],
 ];
+// Surveyed park curb endpoints from block.json. The spacing and inset
+// interpret the Street View perspective at 203 Fifth, not a tree census.
+function alongCurb([x,z],[u,v],count) {
+  const length = Math.hypot(u-x,v-z), dx=(u-x)/length, dz=(v-z)/length;
+  return Array.from({length:count}, (_,i)=>{
+    const d=(i+.5)*length/count;
+    return [x+d*dx-.91*dz,z+d*dz+.91*dx];
+  });
+}
+export const parkEdge = [
+  ...alongCurb([93.66,-144.61],[101.64,-159.37],6),
+  ...alongCurb([103.88,-160.31],[116.47,-182.85],9),
+];
+// Keep the section occupied by the live work zone open.
+export const dividerPosts = Array.from({length:16},(_,i)=>{
+  const d=2.5+3*i;
+  return [71.7-.486*d-.87,-125.6+.874*d-.49];
+});
 const TUBS = [
   [60.4, -31.6], [59.5, -27.6], [58.6, -24.5], [57.7, -20], [57.5, -17.4],
   [57.4, -14.8], [56.4, -10.6], [55.4, -6.8], [54.7, -3.3], [53.9, 0],
@@ -114,6 +132,14 @@ export function furniture(group, data, elevation) {
   const floor = (x, z) => elevation(x, z) || 0.03,
     pick = (list) => list[Math.floor(rand() * list.length)];
 
+  // Recessed black base, white stem, reflective collars and cap.
+  for (const [x,z] of dividerPosts) {
+    add("tube",x,.065,z,.22,.044,.22,0x323338);
+    add("tube",x,.104,z,.115,.04,.115,0x585959);
+    add("tube",x,.54,z,.077,.85,.077,0xe3e0d5);
+    for(const y of [.76,.89]) add("tube",x,y,z,.079,.059,.079,0x999b91);
+    add("tube",x,.965,z,.082,.022,.082,0xc9c9c3);
+  }
   // Tables, chairs and market umbrellas.
   const chairs = [];
   for (const [x, z] of UMBRELLAS) {
@@ -147,10 +173,6 @@ export function furniture(group, data, elevation) {
     for (let j = 0; j < (i % 4 === 1 ? 4 : 64); j++) rand();
   mountPlazaPart(group, "plaza-garden", garden, mod => {
     const patch = new T.Group();
-    // Approximate planter spacing along the park edge at 203 Fifth.
-    // Keep the adjacent bike lane and the crosswalk approaches clear.
-    const parkEdge = Array.from({ length: 10 }, (_,i) =>
-      [87.7 + i * 1.64, -150.8 - i * 2.88]);
     mod.plazaGarden(patch, UMBRELLAS, TUBS.concat(parkEdge), floor);
     return patch;
   });
