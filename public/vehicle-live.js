@@ -2,7 +2,13 @@ import * as T from "./three.module.min.js";
 import * as coupe from "./coupe.js";
 import * as fleet from "./fleet.js";
 import * as reflections from "./reflections.js";
-export const vehicles = { coupe, fleet, reflections };
+import * as walkers from "./walkers.js";
+export const vehicles = { coupe, fleet, reflections, walkers };
+export function registerWalker() {
+  onVehicleChange("walkers", (mod) => {
+    if (typeof mod.walk !== "function") throw Error("Invalid walker animation");
+  });
+}
 let current = {},
   busy = false;
 const listeners = new Map();

@@ -1,4 +1,4 @@
-import { vehicles } from "./vehicle-live.js?v=2";
+import { vehicles } from "./vehicle-live.js?v=3";
 import * as T from "./three.module.min.js";
 const shapes = {
   box: new T.BoxGeometry(),

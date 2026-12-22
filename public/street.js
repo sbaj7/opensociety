@@ -1,6 +1,6 @@
 import { heavy } from "./vehicles.js?v=b5";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=b5";
-import { vehicles, liveFleet, onVehicleChange } from "./vehicle-live.js?v=2";
+import { vehicles, liveFleet, onVehicleChange, registerWalker } from "./vehicle-live.js?v=3";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -79,8 +79,9 @@ export function streets(scene, roads, sun, renderer, car, home) {
       },
     };
   }
-  const moving = pool(new T.BoxGeometry(), 2400),
-    heads = pool(new T.SphereGeometry(0.5, 10, 8), 220),
+  registerWalker();
+  const moving = pool(new T.CylinderGeometry(0.5, 0.47, 1, 8), 14 * 220),
+    heads = pool(new T.SphereGeometry(0.5, 8, 6), 440),
     props = pool(new T.BoxGeometry(), 8000),
     leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
   const cars = liveFleet(scene);
@@ -153,7 +154,6 @@ export function streets(scene, roads, sun, renderer, car, home) {
     }
   props.finish();
   leaves.finish();
-  const paint = [0xfab521, 0x43516a, 0xe7e2d9, 0x202433, 0x954431, 0x287381];
   const trucks = heavy(scene),
     drive = signalled(),
     MIX = ["sedan", "taxi", "suv", "sedan", "suv", "van", "taxi", "sedan"],
@@ -171,30 +171,8 @@ export function streets(scene, roads, sun, renderer, car, home) {
   }
   function person(X, Z, heading, i, s, pos) {
     if (Math.hypot(X - pos.x, Z - pos.z) > 90) return;
-    const lift = home.elevation(X, Z),
-      jacket = paint[i % 6],
-      skin = [0xc68965, 0x78513e, 0xe1af8c][i % 3];
-    heads.add(X, 1.63 + lift, Z, 0.26, 0.32, 0.28, heading, skin);
-    moving.add(X, 1.14 + lift, Z, 0.42, 0.64, 0.26, heading, jacket);
-    for (let side of [-1, 1]) {
-      let phase = Math.sin(s * 5) * side * 0.53;
-      for (let arm of [true, false]) {
-        const swing = arm ? -phase : phase,
-          l = side * (arm ? 0.264 : 0.115),
-          f = -Math.sin(swing) * 0.32;
-        moving.add(
-          X + l * Math.cos(heading) + f * Math.sin(heading),
-          (arm ? 1.09 : 0.43) + lift,
-          Z - l * Math.sin(heading) + f * Math.cos(heading),
-          arm ? 0.116 : 0.17,
-          arm ? 0.65 : 0.83,
-          0.17,
-          heading,
-          arm ? jacket : 0x28273a,
-          swing,
-        );
-      }
-    }
+    if (heads.m.count >= 440) return;
+    vehicles.walkers.walk(moving, heads, X, home.elevation(X,Z), Z, heading, i, s);
   }
   return (pos, build) => {
     sun.position.addVectors(pos, sunOffset);
