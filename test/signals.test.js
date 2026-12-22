@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CYCLE, LANES, oneWay, signal, solve } from "../public/signals.js";
+import { CYCLE, LANES, oneWay, route, signal, solve } from "../public/signals.js";
 
 test("spawn block traffic queues safely and obeys its signals", () => {
   for (let t = 0; t < CYCLE; t += 0.25)
@@ -40,4 +40,20 @@ test("one-way streets follow the Manhattan grid", () => {
   assert.equal(oneWay("W 23 ST"), null);
   assert.ok(oneWay("5 AVE")[1] > 0);
   assert.ok(oneWay("MADISON AVE")[1] < 0);
+});
+
+test("traffic follows the lane through bends without sliding sideways", () => {
+  for (const lane of LANES) {
+    const road = route(lane.line);
+    let [x, z, angle] = road.driveAt(0);
+    for (let s = 0.05; s < road.length; s += 0.05) {
+      const [u, v, next] = road.driveAt(s);
+      const [a, b] = road.point(s);
+      assert.ok(Math.hypot(u - a, v - b) <= 0.701);
+      const tangent = Math.atan2(u - x, v - z);
+      assert.ok(Math.cos(tangent - (angle + next) / 2) > Math.cos(0.1 * Math.PI / 180));
+      assert.ok(Math.cos(next - angle) > Math.cos(0.01));
+      [x, z, angle] = [u, v, next];
+    }
+  }
 });

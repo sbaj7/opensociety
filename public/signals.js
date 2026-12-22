@@ -92,7 +92,37 @@ export function route(line) {
     }
     return s;
   };
-  return { length: at.at(-1), point, project };
+  // Ease each corner with a quadratic Bézier tangent to both straights.
+  // Keep the original longitudinal coordinate for queues and signal timing.
+  const segments = line.slice(1).map(([x, z], i) => {
+    const len = at[i + 1] - at[i];
+    return [(x - line[i][0]) / len, (z - line[i][1]) / len];
+  });
+  const spans = at.map((s, i) => {
+    if (!i || i === at.length - 1) return 0;
+    const [ax, az] = segments[i - 1], [bx, bz] = segments[i];
+    // The largest offset at the midpoint is span * |b - a| / 4.
+    return Math.min(5, (s - at[i - 1]) / 2, (at[i + 1] - s) / 2,
+      2.8 / Math.max(0.01, Math.hypot(bx - ax, bz - az)));
+  });
+  const driveAt = (s) => {
+    let i = 0;
+    while (i < segments.length - 1 && at[i + 1] < s) i++;
+    const k = s - at[i] < spans[i] ? i : i + 1;
+    const span = spans[k], delta = s - at[k];
+    if (Math.abs(delta) < span) {
+      const t = (delta + span) / (2 * span), u = 1 - t;
+      const [ax, az] = segments[k - 1], [bx, bz] = segments[k];
+      return [
+        line[k][0] + span * (t * t * bx - u * u * ax),
+        line[k][1] + span * (t * t * bz - u * u * az),
+        Math.atan2(u * ax + t * bx, u * az + t * bz),
+      ];
+    }
+    const [dx, dz] = segments[i], d = s - at[i];
+    return [line[i][0] + d * dx, line[i][1] + d * dz, Math.atan2(dx, dz)];
+  };
+  return { length: at.at(-1), point, project, driveAt };
 }
 
 const STEP = 0.125,
@@ -167,11 +197,9 @@ export function traffic() {
             a = car.path[i],
             b = car.path[i + 1] ?? a,
             s = a + (b - a) * f,
-            [x, z] = road.point(s),
-            [p, q] = road.point(Math.max(0, s - 2.2)),
-            [u, w] = road.point(Math.min(road.length, s + 2.2)),
+            [x, z, heading] = road.driveAt(s),
             c = car.path[i + 2] ?? b;
-          draw(x, z, Math.atan2(u - p, w - q), car, b - a < 0.02 || c - b < b - a - 0.04);
+          draw(x, z, heading, car, b - a < 0.02 || c - b < b - a - 0.04);
         }
       }
   };
