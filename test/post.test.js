@@ -6,8 +6,11 @@ import { post } from "../public/post.js";
 function rig(steady) {
   const passes = [];
   let target = null;
+  let ratio = 1;
   const renderer = {
-    getDrawingBufferSize: (v) => v.set(1201, 801),
+    getSize: (v) => v.set(1201, 801),
+    setPixelRatio: (r) => (ratio = r),
+    getDrawingBufferSize: (v) => v.set(Math.floor(1201 * ratio), Math.floor(801 * ratio)),
     setRenderTarget: (t) => (target = t),
     render: (scene) => passes.push({ scene, target }),
   };
@@ -25,19 +28,47 @@ test("the city is drawn to a buffer and finished on the screen", () => {
   assert.equal(passes.length, 14);
 });
 
-test("a slow machine drops the shading but keeps the picture", () => {
-  const clock = performance.now;
-  let now = 0;
-  performance.now = () => now;
-  try {
-    for (const steady of [false, true]) {
-      const { picture, passes } = rig(steady);
-      for (let i = 0; i < 400; i++) { now += 45; picture.render(scene, camera); }
-      assert.equal(picture.rich, steady);
-      passes.length = 0;
-      picture.render(scene, camera);
-      assert.equal(passes.at(-1).target, null);
-      assert.equal(passes.length, steady ? 14 : 2);
-    }
-  } finally { performance.now = clock; }
-});
+// Runs frames of a fixed length against a fake clock.
+function run(picture, frames, length, clock) {
+  for (let i = 0; i < frames; i++) { clock.now += length; picture.render(scene, camera); }
+}
+function withClock(density, body) {
+  const real = performance.now, clock = { now: 1000 };
+  performance.now = () => clock.now;
+  globalThis.devicePixelRatio = density;
+  try { body(clock); } finally { performance.now = real; delete globalThis.devicePixelRatio; }
+}
+
+test("a slow machine gives up sharpness first, then shading, and keeps the picture", () =>
+  withClock(2, (clock) => {
+    const { picture, passes } = rig(false);
+    run(picture, 50, 45, clock);
+    assert.equal(picture.ratio, 1.5);
+    run(picture, 150, 45, clock);
+    assert.ok(picture.ratio < 1.5 && picture.rich);
+    run(picture, 500, 45, clock);
+    assert.equal(picture.ratio, 1);
+    assert.equal(picture.rich, false);
+    passes.length = 0;
+    picture.render(scene, camera);
+    assert.equal(passes.length, 2);
+    assert.equal(passes.at(-1).target, null);
+  }));
+
+test("smooth machines, stalls and pinned cameras keep full quality", () =>
+  withClock(2, (clock) => {
+    const smooth = rig(false).picture;
+    for (let i = 0; i < 20; i++) { run(smooth, 60, 16.7, clock); clock.now += 900; }
+    assert.equal(smooth.ratio, 1.5);
+    const film = rig(true).picture;
+    run(film, 600, 45, clock);
+    assert.ok(film.ratio === 2 && film.rich);
+  }));
+
+test("very large screens stay inside the pixel budget", () =>
+  withClock(3, () => {
+    const { picture, passes } = rig(true);
+    picture.render(scene, camera);
+    const { width, height } = passes[0].target;
+    assert.ok(picture.ratio <= 2 && width * height < 5.7e6);
+  }));

@@ -6,7 +6,8 @@ const VERTEX = "varying vec2 uv_;void main(){uv_=position.xy*.5+.5;gl_Position=v
 const VIEW = `uniform highp sampler2D depth;uniform vec4 lens;varying vec2 uv_;
 float far_(vec2 p){return lens.w/(texture2D(depth,p).r*2.-1.+lens.z);}
 vec3 at(vec2 p){float z=far_(p);return vec3((p*2.-1.)/lens.xy*z,-z);}`;
-const SAMPLES = 14;
+const SAMPLES = 14, MOST_PIXELS = 5.6e6;
+const screenRatio = () => globalThis.devicePixelRatio || 1;
 export const RADIUS = 1.5;
 
 const OCCLUSION = `${VIEW}
@@ -153,11 +154,38 @@ export function post(renderer, steady = false) {
     for (let i = LEVELS - 1; i; i--) from(grow, glow[i], glow[i - 1], 0.85);
     renderer.autoClear = true;
   }
-  let last = 0, slow = 0, rich = true;
+  // Quality steps down only as far as needed for smooth driving: first screen
+  // sharpness, then the shading and glow.
+  let last = 0, count = 0, late = 0, begun = 0, ratio = 0, limit = steady ? 2 : 1.5, rich = true;
+  const wanted = () => {
+    renderer.getSize(size);
+    const full = Math.sqrt(MOST_PIXELS / Math.max(1, size.x * size.y));
+    return Math.max(Math.min(1, screenRatio()), Math.min(screenRatio(), limit, full));
+  };
+  function pace(now) {
+    const took = now - last;
+    last = now;
+    begun ||= now;
+    // Loading stalls and hidden tabs say nothing about the machine.
+    if (steady || took > 250 || now - begun < 4000) return;
+    count++;
+    if (took > (ratio > 1 ? 21 : 34)) late++;
+    if (count < 90) return;
+    if (late > 32) {
+      if (ratio > 1) limit = Math.max(1, Math.min(limit, ratio) - 0.5);
+      else rich = false;
+    }
+    count = late = 0;
+  }
   function resize() {
+    const next = wanted();
+    if (next !== ratio) renderer.setPixelRatio((ratio = next));
     renderer.getDrawingBufferSize(size);
     if (frame.width === size.x && frame.height === size.y) return;
-    const w = Math.max(1, size.x >> 1), h = Math.max(1, size.y >> 1);
+    // Soft effects keep the same cost and width however sharp the frame is.
+    const coarseBy = ratio >= 1.5 ? 4 : 2,
+      w = Math.max(1, Math.floor(size.x / coarseBy)), h = Math.max(1, Math.floor(size.y / coarseBy));
+    frame.samples = ratio >= 1.5 ? 2 : 4;
     frame.setSize(size.x, size.y);
     raw.setSize(w, h);
     swap.setSize(w, h);
@@ -169,14 +197,9 @@ export function post(renderer, steady = false) {
   }
   return {
     get rich() { return rich; },
+    get ratio() { return ratio; },
     render(scene, view) {
-      // A machine that stays under 30 fps gets the plain frame back.
-      const now = performance.now(), took = now - last;
-      last = now;
-      if (rich && !steady && took < 500) {
-        slow = took > 34 ? slow + 1 : Math.max(0, slow - 2);
-        if (slow > 150) rich = false;
-      }
+      pace(performance.now());
       resize();
       const e = view.projectionMatrix.elements;
       lens.set(e[0], e[5], e[10], e[14]);
