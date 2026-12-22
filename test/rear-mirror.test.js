@@ -23,6 +23,7 @@ test("mirror faces backwards, flips the street and restores the main pass", () =
       assert.equal(world, scene);
       assert.equal(root.visible || car.visible || this.shadowMap.autoUpdate, false);
       assert.equal(target.width, 448);
+      assert.ok(camera.far <= 160);
       assert.ok(camera.position.equals(driver.position));
       assert.ok(camera.getWorldDirection(new T.Vector3()).x > .99);
       if (passes === 2) throw Error("lost");
@@ -35,4 +36,18 @@ test("mirror faces backwards, flips the street and restores the main pass", () =
   assert.throws(() => draw(82), /lost/);
   assert.equal(target,main);
   assert.ok(root.visible && car.visible && renderer.shadowMap.autoUpdate);
+});
+
+test("slow clients can draw the road between reflections", () => {
+  const reflect = rearMirror(new T.Group());
+  const scene = new T.Scene(), driver = new T.PerspectiveCamera(), car = new T.Group();
+  let passes = 0;
+  const renderer = {
+    shadowMap: { autoUpdate: true },
+    getRenderTarget: () => null,
+    setRenderTarget() {},
+    render() { passes++; },
+  };
+  for (let ms = 0; ms < 600; ms += 60) reflect(renderer, scene, car, driver, 0, ms);
+  assert.equal(passes, 4);
 });

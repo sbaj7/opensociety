@@ -1,4 +1,4 @@
-import { rearMirror } from "./rear-mirror.js";
+import { rearMirror } from "./rear-mirror.js?v=2";
 import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";

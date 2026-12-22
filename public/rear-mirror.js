@@ -18,7 +18,7 @@ function panel(width, height, radius, material) {
 
 export function rearMirror(root) {
   const target = new T.WebGLRenderTarget(448,112,{ type:T.HalfFloatType });
-  const rear = new T.PerspectiveCamera(21,4,.25,2400);
+  const rear = new T.PerspectiveCamera(21,4,.25,155);
   const housing = new T.Group();
   const stem = panel(.068,.36,.02,{color:0x17181a});
   stem.position.set(0,.26,-.02);
@@ -29,10 +29,13 @@ export function rearMirror(root) {
   glass.position.z = .004;
   housing.add(stem,rim,edge,glass);
   root.add(housing);
-  let next = 0;
+  let next = 0, lastFrame;
   return function reflect(renderer,scene,car,driver,yaw,now) {
     housing.scale.setScalar(Math.min(1,driver.aspect));
     housing.position.set(Math.min(.9,.51*driver.aspect),.77,-1.55);
+    // Leave at least two main frames between passes on slower devices.
+    const frameMs = lastFrame == null ? 0 : now - lastFrame;
+    lastFrame = now;
     if (now < next) return;
     rear.position.copy(driver.position);
     rear.rotation.set(-.045, yaw + Math.PI, 0, "YXZ");
@@ -44,7 +47,7 @@ export function rearMirror(root) {
       renderer.shadowMap.autoUpdate = false;
       renderer.setRenderTarget(target);
       renderer.render(scene,rear);
-      next = now + 80;
+      next = now + Math.max(80, Math.min(200, 3 * frameMs));
     } finally {
       renderer.setRenderTarget(previous);
       renderer.shadowMap.autoUpdate = shadows;
