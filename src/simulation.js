@@ -41,6 +41,19 @@ function inside(x, z, p) {
   }
   return hit;
 }
+// NYC lot 442932 spans the void under Washington Square Arch. Keep the
+// two stone bases solid until a player replaces the landmark with a building.
+const angle = -Math.atan2(10.49,16.3);
+const archPiers = [-1,1].map(side =>
+  [[4.572,-3.55],[8.6614,-3.55],[8.6614,3.55],[4.572,3.55],[4.572,-3.55]]
+    .map(([u,v])=>[-599.53 + side*u*Math.cos(angle) + v*Math.sin(angle),
+                    1084.055 - side*u*Math.sin(angle) + v*Math.cos(angle)]));
+function footprintAt(lot,edit,x,z) {
+  if (edit?.height === 0) return;
+  if (lot.id === 442932 && !edit?.tiers?.length && (edit?.height ?? lot.h) === lot.h)
+    return archPiers.find(p=>inside(x,z,p));
+  if (inside(x,z,lot.p)) return lot.p;
+}
 // Returns the wall direction nearest the first probe inside a standing lot.
 function contact(x, z, heading, latest) {
   const fx = -Math.sin(heading),
@@ -48,8 +61,15 @@ function contact(x, z, heading, latest) {
   for (const [f, r] of PROBES) {
     const px = x + fx * f - fz * r,
       pz = z + fz * f + fx * r;
-    for (const { id, p } of grid.get(cell(px) + "," + cell(pz)) || []) {
-      if (latest.get(id)?.height === 0 || !inside(px, pz, p)) continue;
+    // Washington Square fountain rim, measured in park-local metres.
+    const dx = px + 629.46, dz = pz - 1131.46;
+    if (dx*dx + dz*dz < 11.72 ** 2) {
+      const radius = Math.hypot(dx,dz) || 1;
+      return [-dz/radius,dx/radius];
+    }
+    for (const lot of grid.get(cell(px) + "," + cell(pz)) || []) {
+      const p = footprintAt(lot, latest.get(lot.id), px, pz);
+      if (!p) continue;
       let best = Infinity,
         wall = [1, 0];
       for (let i = 1; i < p.length; i++) {
