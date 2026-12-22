@@ -1,3 +1,4 @@
+import {valley} from "./frontier.js";
 import district from "./district.json" with { type: "json" };
 import { indexLot } from "./simulation.js";
 import { sandbox } from "./sandbox.js";
@@ -43,12 +44,43 @@ export class WorldRoom extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 }
+// The valley has a separate SQLite namespace, alarm and live channel.
+export class ValleyRoom extends DurableObject {
+  constructor(ctx,env){
+    super(ctx,env);
+    ctx.blockConcurrencyWhile(async()=>{
+      this.room=new Room((q,...args)=>ctx.storage.sql.exec(q,...args).toArray(),await sandbox(wasm),valley());
+      this.room.broadcast=data=>{
+        const message=JSON.stringify(data);
+        for(const socket of ctx.getWebSockets())try{socket.send(message);}catch{}
+      };
+      if(await ctx.storage.getAlarm()===null){
+        this.room.civicTurn();
+        await ctx.storage.setAlarm(this.room.society.data.nextTurn);
+      }
+    });
+  }
+  async alarm(){
+    this.room.civicTurn();
+    await this.ctx.storage.setAlarm(this.room.society.data.nextTurn);
+  }
+  fetch(req){
+    if(new URL(req.url).pathname!=="/frontier/live")return this.room.api(req);
+    if(req.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response(null,{status:426});
+    const [client,socket]=Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(socket);
+    return new Response(null,{status:101,webSocket:client});
+  }
+  webSocketMessage(){}
+  webSocketClose(socket,code,reason){try{socket.close()}catch{}}
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     if (req.headers.has("Origin") && req.headers.get("Origin") !== u.origin)
       return new Response(null, { status: 403 });
-    if (
+    const frontier=u.pathname.startsWith("/frontier/");
+    if (!frontier &&
       ![
         "/account","/credits","/works","/society",
         "/api",
@@ -60,12 +92,13 @@ export default {
       ].includes(u.pathname)
     )
       return new Response(null, { status: 404 });
-    if (req.method === "POST" || u.pathname === "/play") {
+    if (req.method === "POST" || u.pathname === "/play" || u.pathname === "/frontier/live") {
       const { success } = await env.LIMIT.limit({
         key: req.headers.get("cf-connecting-ip") || "local",
       });
       if (!success) return new Response(null, { status: 429 });
     }
+    if(frontier)return env.VALLEYS.getByName("valley-01").fetch(req);
     return env.WORLDS.getByName(world.id).fetch(req);
   },
 };

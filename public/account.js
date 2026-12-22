@@ -6,13 +6,13 @@ function el(tag,text="") {
   node.textContent=text;
   return node;
 }
-async function api(action,fields={},signal) {
+async function requestAccount(prefix,action,fields={},signal) {
   const options={cache:"no-store",credentials:"same-origin",redirect:"error",signal};
   if(action) Object.assign(options,{
     method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action,...fields})
   });
-  const response=await fetch("/account",options);
+  const response=await fetch(prefix+"/account",options);
   if(!response.ok) {
     const message=response.status===409 ? "That handle is already taken." :
       response.status===429 ? "Too many attempts. Try again later." :
@@ -23,7 +23,8 @@ async function api(action,fields={},signal) {
   return response.status===204 ? {} : response.json();
 }
 
-export function accountUI(refresh) {
+export function accountUI(refresh,prefix="") {
+  const api=(...args)=>requestAccount(prefix,...args);
   const root=el("div"), toggle=el("button","Account · Passkey"), panel=el("div");
   const controls=el("div"), note=el("div");
   root.style.marginBottom="8px";
@@ -129,7 +130,7 @@ export function accountUI(refresh) {
     clearKey();
     toggle.textContent="@"+handle+" · Account";
     const credits=el("a","View public contributions ↗");
-    credits.href="/credits?handle="+encodeURIComponent(handle);
+    credits.href=prefix+"/credits?handle="+encodeURIComponent(handle);
     credits.target="_blank";
     credits.rel="noopener noreferrer";
     credits.style.color="var(--mint)";

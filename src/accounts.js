@@ -19,7 +19,7 @@ function context(req) {
       !(["localhost", "127.0.0.1"].includes(hostname) && ["http:", "https:"].includes(protocol))) return null;
   if (req.headers.has("origin") && req.headers.get("origin") !== origin) return null;
   const secure = protocol === "https:";
-  const prefix = (secure ? "__Host-" : "") + "os_";
+  const prefix = (secure ? "__Host-" : "") + (new URL(req.url).pathname.startsWith("/frontier/")?"valley_":"os_");
   const cookies = (req.headers.get("cookie") || "").split(/;\s*/);
   return {
     origin, hostname,

@@ -6,6 +6,6 @@
  "workers_dev":true,
  "ratelimits":[{"name":"LIMIT","namespace_id":"1001","simple":{"limit":60,"period":60}}],
  "assets":{"directory":"public","binding":"ASSETS"},
- "durable_objects":{"bindings":[{"name":"WORLDS","class_name":"WorldRoom"}]},
- "migrations":[{"tag":"v1","new_sqlite_classes":["WorldRoom"]}]
+ "durable_objects":{"bindings":[{"name":"WORLDS","class_name":"WorldRoom"},{"name":"VALLEYS","class_name":"ValleyRoom"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["WorldRoom"]},{"tag":"valley-v1","new_sqlite_classes":["ValleyRoom"]}]
 }

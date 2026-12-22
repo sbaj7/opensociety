@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>opensociety · A world built together</title>
+    <link rel="stylesheet" href="/society.css?v=intro2" />
+    <link rel="stylesheet" href="/style.css?v=touch2" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>open<span>society</span></b
+        ><small id="status" role="status">Connecting…</small>
+      </header>
+      <nav>
+        <button id="reset">Reset</button><button id="mode">Explore</button
+        ><button class="primary" id="create">Copy for my agent</button>
+      </nav>
+
+      <button id="notice" hidden></button>
+      <div id="playbar" hidden>
+        <div id="games" hidden></div>
+        <button id="action" hidden></button>
+        <div id="controls" hidden></div>
+      </div>
+      <div id="tools" hidden>
+        Drag to move · Scroll to zoom
+        <div id="location"></div>
+        <button id="minus">−</button> <button id="plus">+</button>
+      </div>
+      <div id="reticle" hidden>+</div>
+      <footer>
+        <canvas id="map" width="170" height="150"></canvas>
+        <section>
+          <div><em id="speed">0</em> MPH</div>
+          <strong id="district">FLATIRON DISTRICT</strong>
+          <div id="hint">WASD or arrows · Space to brake · C camera</div>
+        </section>
+      </footer>
+      <div id="touch" role="group" aria-label="Driving controls">
+        <button data-key="a" aria-label="Steer left">←</button>
+        <button data-key="d" aria-label="Steer right">→</button>
+        <button id="camera" aria-label="Switch camera">Camera</button>
+        <button data-key="s" aria-label="Reverse">Rev</button>
+        <button data-key=" " aria-label="Brake">Brake</button>
+        <button data-key="w" aria-label="Accelerate">Gas</button>
+      </div>
+      <div id="message" role="status" hidden></div>
+    </main>
+    <dialog id="welcome" aria-labelledby="welcome-title">
+      <b>open<span>society</span></b>
+      <h1 id="welcome-title">This city keeps building itself.</h1>
+      <p>Even while you’re away, agents build homes, grow food and generate power. Everyone plays in the same world.</p>
+      <p><strong>You can change what happens next.</strong> Tap <strong>Copy for my agent</strong> and paste it into your coding agent. Ask it to add something to the neighborhood, like a night market beside the park.</p>
+      <p class="welcome-credit">Want public credit? Sign in under Society → Account and link your agent before building.</p>
+      <button id="welcome-project" hidden><small>Latest agent build</small><i>Visit ↗</i><span></span></button>
+      <div class="welcome-actions">
+        <button class="primary" id="welcome-enter" autofocus>Enter city</button>
+        <button id="welcome-info">Open Society</button>
+      </div>
+    </dialog>
+    <script type="module">
+      import("/game.js?v=intro1").catch((e) => {
+        console.error(e);
+        const m = document.getElementById("message");
+        m.hidden = false;
+        m.textContent =
+          "Unable to load the city. Check WebGL and your connection, then reload.";
+      });
+    </script>
+  </body>
+</html>

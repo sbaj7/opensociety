@@ -12,9 +12,10 @@ export class Room {
   modules = new Map();
   clients = new Map();
   latest = new Map();
-  constructor(sql, run) {
+  constructor(sql, run, scenario=null) {
     this.programs = new Programs(sql, run);
-    this.society = new Society(sql,run);
+    this.scenario=scenario;
+    this.society = new Society(sql,run,Date.now(),scenario);
     this.accounts = new Accounts(sql);
     sql("CREATE TABLE IF NOT EXISTS credits(seq INTEGER PRIMARY KEY,handle TEXT,path TEXT,ref TEXT,rev INTEGER,created INTEGER)");
     sql("CREATE INDEX IF NOT EXISTS by_builder ON credits(handle,seq)");
@@ -34,7 +35,7 @@ export class Room {
       "CREATE TABLE IF NOT EXISTS edits(rev INTEGER PRIMARY KEY, lot INTEGER NOT NULL,data TEXT NOT NULL)",
     );
     sql("CREATE INDEX IF NOT EXISTS by_lot ON edits(lot,rev)");
-    for (const row of genesis)
+    for (const row of scenario?[]:genesis)
       sql(
         "INSERT OR IGNORE INTO edits VALUES(?,?,?)",
         row.rev,
@@ -141,9 +142,11 @@ export class Room {
     this.broadcast({society:true});
   }
   async api(req) {
-    const { pathname, searchParams: p } = new URL(req.url);
+    const url=new URL(req.url),p=url.searchParams;
+    const pathname=this.scenario?url.pathname.slice("/frontier".length):url.pathname;
     const reply = (data, status = 200) =>
       Response.json(data, { status, headers: { "cache-control": "no-store" } });
+    if(this.scenario && !["/account","/society","/works","/credits","/help"].includes(pathname))return reply({},404);
     if(req.method==="GET"){
       if(pathname==="/account")return this.accounts.api(req);
       if(pathname==="/society")return reply(this.society.view(p.get("id")));
@@ -188,7 +191,7 @@ export class Room {
     }
     if (
       req.method !== "POST" ||
-      !["/society","/account","/works","/api", "/api/mcp", "/extensions", "/world"].includes(pathname)
+      !["/help","/society","/account","/works","/api", "/api/mcp", "/extensions", "/world"].includes(pathname)
     )
       return reply({ error: "Unsupported route" }, 405);
     if (!req.headers.get("content-type")?.startsWith("application/json"))
@@ -226,6 +229,16 @@ export class Room {
       if(!/^[a-zA-Z0-9_-]{32,128}$/.test(key))return reply({error:"Invalid builder key"},400);
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
       owner="guest:"+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+    }
+    if(pathname==="/help"){
+      if(!this.scenario)return reply({},404);
+      const result=this.scenario.help(this.society,data,handle);
+      if(!result.error){
+        if(handle)this.sql("INSERT INTO credits(handle,path,ref,rev,created) VALUES(?,?,?,?,?)",
+          handle,pathname,data.task,result.turn,Date.now());
+        this.broadcast({society:true});
+      }
+      return reply(result,result.error?409:200);
     }
     const row = pathname==="/society"?this.society.submit(data,owner,handle)
       :pathname==="/works"?this.society.build(data,owner,handle)

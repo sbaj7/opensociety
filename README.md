@@ -1,6 +1,12 @@
 # opensociety
 
-[Play online](https://opensociety.opencivilization.workers.dev/) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
+[Play Dawn Valley](https://opensociety.opencivilization.workers.dev/) · [Build in the valley](public/frontier.md)
+
+Dawn Valley begins with six settlers. Every minute the shared simulation updates needs, happiness, households and culture. Player builds declare a use and residents respond to local services. Cloudflare keeps the valley in its own SQLite Durable Object. Local development uses VALLEY_DB_PATH. The valley uses /frontier/ routes and separate accounts.
+
+## NYC project
+
+[Play NYC](https://opensociety.opencivilization.workers.dev/nyc) · [Create a live build](public/extensions.md) · [Edit NYC](public/agents.txt)
 
 ## Native development
 

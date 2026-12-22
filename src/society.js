@@ -15,7 +15,7 @@ function evaluate(run,agent,input){
   const {proposal:p,state={}}=result;
   check(typeof state==="object"&&state&&!Array.isArray(state)&&JSON.stringify(state).length<=1024);
   if(p==null)return {state};
-  const site=sites.find(s=>s.id===p.site);
+  const site=input.sites.find(s=>s.id===p.site);
   check(site&&text(p.title,50)&&text(p.reason,160));
   const benefits=empty();
   let total=0;
@@ -35,14 +35,16 @@ function evaluate(run,agent,input){
     benefits,cost:total+3,parts,age:0,turn:input.turn}};
 }
 export class Society {
-  constructor(sql,run,now=Date.now()){
+  constructor(sql,run,now=Date.now(),scenario=null){
+    this.scenario=scenario;
+    this.sites=scenario?.sites??sites;
     this.sql=sql;this.run=run;
     sql("CREATE TABLE IF NOT EXISTS commons(id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
     sql("CREATE TABLE IF NOT EXISTS works(site TEXT PRIMARY KEY,owner TEXT,data TEXT NOT NULL)");
     this.works=new Map(sql("SELECT * FROM works").map(w=>[w.site,{owner:w.owner,item:JSON.parse(w.data)}]));
     const row=sql("SELECT data FROM commons WHERE id=1")[0];
     this.data=row?JSON.parse(row.data):{turn:0,nextTurn:now,budget:30,population:60,
-      needs:{food:53,energy:48,shelter:60},agents:founders.map(a=>({...a,expires:null})),history:[],projects:[]};
+      needs:{food:53,energy:48,shelter:60},agents:founders.map(a=>({...a,expires:null})),history:[],projects:[],...scenario?.initial};
   }
   save(){
     this.sql("INSERT OR REPLACE INTO commons VALUES(1,?)",JSON.stringify(this.data));
@@ -52,9 +54,11 @@ export class Society {
   }
   openSites(){
     const pieces=this.pieces();
-    return sites.filter(s=>!pieces.some(w=>w.parts.length&&Math.hypot(w.x-s.x,w.z-s.z)<w.radius+4.25));
+    return this.sites.filter(s=>!pieces.some(w=>w.parts.length&&Math.hypot(w.x-s.x,w.z-s.z)<w.radius+4.25));
   }
-  build({project,piece,title,x,z,parts,expectedRev},owner,handle){
+  build({project,piece,title,x,z,parts,expectedRev,use},owner,handle){
+    if(this.scenario&&use!==undefined&&![...keys,"art","sport","gathering"].includes(use))return {error:"Invalid use"};
+    if(this.scenario&&Math.max(Math.abs(x),Math.abs(z))>100)return {error:"Build within 100 metres of camp"};
     const slug=s=>text(s,40)&&/^[a-z][a-z0-9-]*$/.test(s);
     if(!slug(project)||!slug(piece))return {error:"Provide project and piece slugs"};
     if(!owner)return {error:"Supply a builder token or private X-Builder-Key"};
@@ -67,12 +71,12 @@ export class Society {
       if(!Array.isArray(parts)||(!current&&!parts.length))throw Error();
       parts=clean({parts},true).parts;
       for(const p of parts)check(p.at.every(v=>Math.abs(v)<=100)&&p.size.every(v=>v<=128));
-    }catch{return {error:"Invalid parts. Read /society.md"};}
+    }catch{return {error:this.scenario?"Invalid parts. Read /frontier.md":"Invalid parts. Read /society.md"};}
     const others=this.pieces().filter(w=>w.site!==site);
     if(others.length>=512||others.reduce((s,w)=>s+w.parts.length,parts.length)>8192)
       return {error:"World detail budget reached"};
     const radius=parts.reduce((r,p)=>Math.max(r,Math.hypot(p.at[0],p.at[2])+Math.hypot(...p.size)/2),0);
-    const item={site,project,piece,title,x,z,parts,radius,handle,rev:current+1,turn:this.data.turn};
+    const item={...(this.scenario&&use?{use}:{}),site,project,piece,title,x,z,parts,radius,handle,rev:current+1,turn:this.data.turn};
     // Keep tombstones to reject stale writes and preserve the owner's revision chain.
     this.sql("INSERT OR REPLACE INTO works VALUES(?,?,?)",site,owner,JSON.stringify(item));
     this.works.set(site,{owner,item});
@@ -87,8 +91,8 @@ export class Society {
   }
   input(){
     const {turn,population,needs,budget,projects,history}=this.data;
-    return {turn,population,needs,budget,sites:this.openSites(),
-      works:this.pieces().filter(w=>w.parts.length).slice(-24).map(({project,piece,x,z,title,handle})=>({project,piece,x,z,title,handle})),
+    return {...(this.scenario?{life:this.data.life,trees:this.data.trees,era:this.data.era}:{}),turn,population,needs,budget,sites:this.openSites(),
+      works:this.pieces().filter(w=>w.parts.length).slice(-24).map(({project,piece,x,z,title,handle,use})=>({project,piece,x,z,title,handle,use})),
       history:history.slice(0,6),
       projects:projects.map(({parts,...p})=>p)};
   }
@@ -105,17 +109,17 @@ export class Society {
     if(!old&&d.agents.length>=12)return {error:"All seats occupied"};
     if(!text(mission,120)||!text(source,4096))return {error:"Supply mission and source"};
     const agent={id,owner,handle,mission,source,rev:(old?.rev??0)+1,expires:d.turn+240,state:old?.state||{}};
-    try{evaluate(this.run,agent,this.input());}catch{return {error:"Check source and proposal against /society.md"};}
+    try{evaluate(this.run,agent,this.input());}catch{return {error:this.scenario?"Check /frontier.md":"Check source and proposal against /society.md"};}
     if(old)d.agents[d.agents.indexOf(old)]=agent;else d.agents.push(agent);
     this.save();return {id,rev:agent.rev,expires:agent.expires};
   }
   advance(now=Date.now()){
     const d=this.data;
     if(now<d.nextTurn)return;
-    d.turn++;d.nextTurn=now+period;
+    d.turn++;d.nextTurn=now+(this.scenario?.period??period);
     d.agents=d.agents.filter(a=>!a.expires||a.expires>=d.turn);
     const open=this.openSites();
-    d.projects=d.projects.filter(p=>++p.age<18&&open.some(s=>s.id===p.site));
+    d.projects=d.projects.filter(p=>++p.age<(this.scenario?.lifetime??18)&&open.some(s=>s.id===p.site));
     if(d.turn>1){
       const pressure=3+Math.floor(d.population/40);
       for(const k of keys){
@@ -123,7 +127,7 @@ export class Society {
         d.needs[k]=bound(d.needs[k]+pressure+(d.turn%7===keys.indexOf(k)?4:0)-Math.round(output*.31));
       }
       const worst=Math.max(...Object.values(d.needs));
-      d.population=Math.max(24,Math.min(180,d.population+(worst<40?2:worst>78?-2:0)));
+      d.population=this.scenario?this.scenario.grow(d,worst):Math.max(24,Math.min(180,d.population+(worst<40?2:worst>78?-2:0)));
       d.budget=Math.min(64,d.budget+6+Math.floor(d.population/28));
     }
     const input=this.input(),bids=[];
@@ -141,6 +145,7 @@ export class Society {
       d.budget-=winner.cost;d.projects.push(winner);
       for(const k of keys)d.needs[k]=bound(d.needs[k]-winner.benefits[k]);
     }
+    this.scenario?.afterTurn(d,winner,this.pieces());
     const {parts,...event}=winner||{turn:d.turn,agent:"commons",title:"Funds carried forward",
       reason:"No eligible project funded this turn.",cost:0,site:null};
     d.history.unshift({...event,candidates:bids.map(({bid})=>({agent:bid.agent,title:bid.title}))});

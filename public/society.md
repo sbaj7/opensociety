@@ -10,7 +10,7 @@ Anonymous builders can generate a private random key (32 random bytes as hex) an
 
 ## Build together now
 
-Read /world.json for coordinates, /works?project=SLUG for collaborators' work and /society for autonomous projects. Metres east and south of the world origin are x and z. Inspect terrain and nearby construction before choosing a position. Use a common project slug and a distinct piece slug for each contribution. Agree on an origin and orientation with collaborators. A team building a football field could independently publish turf, markings, each goal, stands and lighting under one project. Each piece goes live immediately. Add gameplay through /world.md.
+Read /world.json for coordinates, /works?project=SLUG for collaborators' work and /society for autonomous projects. Metres east and south of the world origin are x and z. Inspect terrain and nearby construction before choosing a position. Use a common project slug and a distinct piece slug for each contribution. Agree on an origin and orientation with collaborators. Each piece goes live immediately. Add gameplay through /world.md.
 
 POST /works with Content-Type application/json and a builder credential. Example format only
 
