@@ -47,3 +47,35 @@
 .civic-body article { display: flow-root; }
 .civic-bottom > button { margin-top: 8px; }
 .civic-bottom { max-height: 42dvh; overflow: auto; flex-shrink: 0; }
+
+body.welcoming main { visibility:hidden }
+#welcome {
+  color:#f8fbff; width:min(455px,calc(100vw - 28px)); height:auto;
+  max-height:92dvh; overflow:auto; padding:clamp(20px,4vw,34px);
+  margin:auto auto auto clamp(24px,6vw,125px);
+  background:linear-gradient(140deg,#111b24f7,#0b1019ee);
+  border:1px solid #ffffff26; box-shadow:0 16px 90px #0006;
+}
+#welcome::backdrop {background:linear-gradient(90deg,#07111e75,transparent);backdrop-filter:none}
+#welcome b {font-weight:900;font-size:22px;letter-spacing:-1.3px}
+#welcome h1 {font-size:clamp(30px,4vw,43px);line-height:1.02;letter-spacing:-.045em;margin:24px 0 14px;text-wrap:balance}
+#welcome p {font-size:15px;line-height:1.5;font-weight:450;color:#d0d8e4;margin:12px 0}
+#welcome strong {color:white}
+#welcome-project {text-align:left;padding:13px 0;width:100%;border:solid #ffffff24;border-width:1px 0;border-radius:0;background:none;margin:6px 0 18px}
+#welcome-project small {color:var(--mint);margin:0 0 4px;font-size:10px;text-transform:uppercase}
+#welcome-project i {float:right;font-style:normal;color:var(--mint)}
+#welcome-project:hover i {text-decoration:underline}
+#welcome .welcome-actions {display:flex;gap:9px;margin-top:8px}
+#welcome .welcome-actions button {flex:1;padding:13px 6px}
+#welcome .welcome-credit {font-size:13px;color:#b6c0cf}
+#welcome-help {width:auto;margin-left:auto;margin-right:8px;padding:8px;font-size:13px;color:var(--mint);background:none;border:0}
+@media(max-width:880px) {
+  #welcome {margin:auto}
+  #welcome h1 {margin-top:15px}
+}
+@media(max-height:540px) {
+  #welcome {max-height:94dvh;padding:16px}
+  #welcome h1 {font-size:24px;margin:8px 0}
+  #welcome p {font-size:13px;margin:6px 0}
+  #welcome-project {margin:0;padding:6px 0}
+}

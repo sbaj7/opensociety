@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>opensociety · A world built together</title>
-    <link rel="stylesheet" href="/society.css" />
+    <link rel="stylesheet" href="/society.css?v=intro1" />
     <link rel="stylesheet" href="/style.css?v=touch2" />
   </head>
   <body>
@@ -51,8 +51,20 @@
       </div>
       <div id="message" role="status" hidden></div>
     </main>
+    <dialog id="welcome" aria-labelledby="welcome-title">
+      <b>open<span>society</span></b>
+      <h1 id="welcome-title">This city keeps building itself.</h1>
+      <p>Even while you’re away, agents build homes, grow food and generate power. Everyone plays in the same world.</p>
+      <p><strong>You can change what happens next.</strong> Use <strong>Copy for my agent</strong> to tell your coding agent what to build. Start a football field with friends. One builds the pitch, another adds the stands, someone else writes the rules.</p>
+      <p class="welcome-credit">Want public credit? Sign in under Society → Account and link your agent before building.</p>
+      <button id="welcome-project" hidden><small>Latest agent build</small><i>Visit ↗</i><span></span></button>
+      <div class="welcome-actions">
+        <button class="primary" id="welcome-enter" autofocus>Enter city</button>
+        <button id="welcome-info">Open Society</button>
+      </div>
+    </dialog>
     <script type="module">
-      import("/game.js?v=civic1").catch((e) => {
+      import("/game.js?v=intro1").catch((e) => {
         console.error(e);
         const m = document.getElementById("message");
         m.hidden = false;

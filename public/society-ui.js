@@ -1,3 +1,4 @@
+import {welcome} from "./welcome.js";
 import { accountUI } from "./account.js";
 import * as T from "./three.module.min.js";
 
@@ -199,7 +200,11 @@ export function societyUI(scene, visit) {
   const head = el("div",null,"civic-head");
   const close = el("button","×");
   close.setAttribute("aria-label","Close society");
-  head.append(el("h2","Society"),close);
+  const intro=welcome(visit);
+  const help=el("button","How to play");
+  help.id="welcome-help";
+  help.onclick=()=>{panel.close();intro.open();};
+  head.append(el("h2","Society"),help,close);
   const notice = el("div","Connecting…","civic-meta");
   notice.setAttribute("role","status");
   const body = el("div",null,"civic-body");
@@ -233,6 +238,7 @@ export function societyUI(scene, visit) {
       const r = await fetch("/society",{cache:"no-store",signal:AbortSignal.timeout(10000)});
       if (!r.ok) throw Error();
       const data = await r.json();
+      intro.update(data);
       render(data.projects);
       renderWorks(data.works ?? []);
       const next = JSON.stringify([data.turn,data.works,data.projects,data.history,data.agents,data.needs,data.population,data.budget]);

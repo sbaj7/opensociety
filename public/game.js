@@ -1,4 +1,4 @@
-import {societyUI} from "./society-ui.js";
+import {societyUI} from "./society-ui.js?v=intro1";
 import { nightFlight } from "./night-flight.js";
 import { details } from "./flatiron-detail.js";
 import { touchDrive } from "./touch-drive.js";
