@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as T from "../public/three.module.min.js";
+import { traffic } from "../public/fleet.js";
+import { heavy } from "../public/vehicles.js";
+
+test("braking traffic is visibly brighter from a following driver's eye height", () => {
+  const scene = new T.Scene(),
+    cars = traffic(scene),
+    other = heavy(scene);
+  for (let type = 0; type < 3; type++) {
+    const suv = type === 1,
+      height = suv ? 0.9 : 0.72;
+    function sample(braking) {
+      cars.reset();
+      other.begin();
+      cars.add(0, 0, 0, 0, 0x222222, type);
+      other.add(suv ? "suv" : "car", 0, 0, 0, 0, 0, braking);
+      cars.finish();
+      other.finish();
+      scene.updateMatrixWorld();
+      // Raycaster caches bounds even for empty instance pools.
+      scene.children.forEach((m) => m.computeBoundingSphere());
+      return [-0.62, 0.62].map((x) => {
+        const eye = new T.Vector3(0, 1.3, -15);
+        const direction = new T.Vector3(x, height, -2.336).sub(eye).normalize();
+        const hit = new T.Raycaster(eye, direction).intersectObjects(
+          scene.children,
+        )[0];
+        const mesh = hit.object;
+        assert.ok(mesh.material.isMeshBasicMaterial);
+        const c = mesh.material.color.clone();
+        if (mesh.material.vertexColors)
+          c.fromBufferAttribute(mesh.geometry.attributes.color, hit.face.a);
+        // Clamp the stop lamp's HDR output to the display's linear range.
+        return (
+          0.2126 * Math.min(1, c.r) +
+          0.7152 * Math.min(1, c.g) +
+          0.0722 * Math.min(1, c.b)
+        );
+      });
+    }
+    const off = sample(false),
+      on = sample(true);
+    for (let i = 0; i < 2; i++) assert.ok(on[i] > off[i] * 4);
+    assert.deepEqual(sample(false), off);
+  }
+});

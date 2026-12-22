@@ -95,7 +95,10 @@ function vehicle(suv, taxi) {
   strip(trim, 0xe0d9c8, 0, 0.445, 2.304, 0.34, 0.15, 0.024);
   for (const side of [-1, 1]) {
     const x = side * 0.62;
-    strip(lights, 0xf21225, x, belt - 0.18, -2.306, 0.41, 0.113, 0.06);
+    // The separate stop lamps in vehicles.js sit at -2.345 m. Leave them
+    // room to cover the dim lens and the narrow running light when active.
+    strip(lights, 0x710c18, x, belt - 0.18, -2.306, 0.41, 0.113, 0.06);
+    strip(lights, 0xcf1927, x, belt - 0.153, -2.337, 0.363, 0.019, 0.005);
     strip(lights, 0xfff4d8, x, belt - 0.28, 2.229, 0.41, 0.096, 0.088);
     strip(
       trim,
