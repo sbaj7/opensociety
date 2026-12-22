@@ -11,6 +11,8 @@ const room = new Room(
   (sql, ...args) => db.prepare(sql).all(...args),
   await sandbox(),
 );
+room.civicTurn();
+setInterval(()=>room.civicTurn(),1000).unref();
 const files = new Set(readdirSync("public")),
   types = {
     ".js": "text/javascript",
@@ -42,7 +44,10 @@ const server = createServer(async (req, res) => {
         ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
       }),
     );
-    res.writeHead(response.status, Object.fromEntries(response.headers));
+    const headers=Object.fromEntries(response.headers);
+    const cookies=response.headers.getSetCookie();
+    if(cookies.length)headers["set-cookie"]=cookies;
+    res.writeHead(response.status,headers);
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch {
     res.writeHead(400).end();

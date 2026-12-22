@@ -3,7 +3,7 @@ export function bindAgentCopy(button, message, point) {
   button.onclick = async () => {
     const { x, z } = point();
     const base = location.origin;
-    const text = `Help me build in opensociety. Read ${base}/agent.md?x=${x.toFixed(1)}&z=${z.toFixed(1)} then ask me what I want to make.`;
+    const text = `Help me build in opensociety with other players and autonomous agents. Read ${base}/agent.md?x=${x.toFixed(1)}&z=${z.toFixed(1)} then ask me what I want to make.`;
     button.blur();
     clearTimeout(timer);
     try {

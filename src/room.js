@@ -1,3 +1,5 @@
+import { Society } from "./society.js";
+import { Accounts } from "./accounts.js";
 import { validKey, leaveRule } from "./rules.js";
 import { Programs } from "./worlds.js";
 import { compile } from "./program.js";
@@ -12,6 +14,10 @@ export class Room {
   latest = new Map();
   constructor(sql, run) {
     this.programs = new Programs(sql, run);
+    this.society = new Society(sql,run);
+    this.accounts = new Accounts(sql);
+    sql("CREATE TABLE IF NOT EXISTS credits(seq INTEGER PRIMARY KEY,handle TEXT,path TEXT,ref TEXT,rev INTEGER,created INTEGER)");
+    sql("CREATE INDEX IF NOT EXISTS by_builder ON credits(handle,seq)");
     this.frame = 0;
     this.sql = sql;
     sql(
@@ -129,10 +135,26 @@ export class Room {
     this.broadcast({ module: entry });
     return entry;
   }
+  civicTurn(now=Date.now()) {
+    if(now<this.society.data.nextTurn)return;
+    this.society.advance(now);
+    this.broadcast({society:true});
+  }
   async api(req) {
     const { pathname, searchParams: p } = new URL(req.url);
     const reply = (data, status = 200) =>
       Response.json(data, { status, headers: { "cache-control": "no-store" } });
+    if(req.method==="GET"){
+      if(pathname==="/account")return this.accounts.api(req);
+      if(pathname==="/society")return reply(this.society.view(p.get("id")));
+      if(pathname==="/works")return reply(this.society.pieces(p.get("project")));
+      if(pathname==="/credits"){
+        const before=Number(p.get("before"))||Number.MAX_SAFE_INTEGER;
+        return reply(p.has("handle")?
+          this.sql("SELECT * FROM credits WHERE handle=? AND seq<? ORDER BY seq DESC LIMIT 100",p.get("handle"),before):
+          this.sql("SELECT * FROM credits WHERE seq<? ORDER BY seq DESC LIMIT 100",before));
+      }
+    }
     if (req.method === "GET" && pathname === "/world")
       return reply(this.programs.list(p));
     if (req.method === "GET" && pathname === "/extensions") {
@@ -166,7 +188,7 @@ export class Room {
     }
     if (
       req.method !== "POST" ||
-      !["/api", "/api/mcp", "/extensions", "/world"].includes(pathname)
+      !["/society","/account","/works","/api", "/api/mcp", "/extensions", "/world"].includes(pathname)
     )
       return reply({ error: "Unsupported route" }, 405);
     if (!req.headers.get("content-type")?.startsWith("application/json"))
@@ -195,12 +217,28 @@ export class Room {
     }
     if (!data || typeof data !== "object") return reply({}, 400);
     if (pathname === "/api/mcp") return rpc(this, data);
-    const row =
-      pathname === "/world"
+    if(pathname==="/account")return this.accounts.api(req,data);
+    const handle=await this.accounts.identify(req);
+    if(!handle&&req.headers.has("authorization"))return reply({error:"Invalid builder token"},401);
+    let owner=handle?"account:"+handle:null;
+    const key=req.headers.get("x-builder-key");
+    if(key&&!owner){
+      if(!/^[a-zA-Z0-9_-]{32,128}$/.test(key))return reply({error:"Invalid builder key"},400);
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+      owner="guest:"+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+    }
+    const row = pathname==="/society"?this.society.submit(data,owner,handle)
+      :pathname==="/works"?this.society.build(data,owner,handle)
+      :pathname === "/world"
         ? this.programs.publish(data)
         : pathname === "/extensions"
           ? this.publish(data)
           : await this.build(data);
+    if(!row.error){
+      if(handle)this.sql("INSERT INTO credits(handle,path,ref,rev,created) VALUES(?,?,?,?,?)",
+        handle,pathname,String(row.site??row.id??row.lot??row.retired),row.rev??0,Date.now());
+      if(pathname==="/works"||pathname==="/society")this.broadcast({society:true});
+    }
     return reply(
       row,
       row.error ? (row.current !== undefined ? 409 : 400) : 200,

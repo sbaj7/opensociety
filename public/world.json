@@ -30,6 +30,9 @@
   "tiles": "/tiles/{ix}/{iz}.json",
   "tileSize": 256,
   "programs": "/world",
+  "society": "/society",
+  "works": "/works",
+  "credits": "/credits",
   "forms": "/extensions",
   "coverage": [
     -929,

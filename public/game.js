@@ -1,3 +1,4 @@
+import {societyUI} from "./society-ui.js";
 import { nightFlight } from "./night-flight.js";
 import { details } from "./flatiron-detail.js";
 import { touchDrive } from "./touch-drive.js";
@@ -7,7 +8,7 @@ import { decorateMidtown, removeMidtown } from "./midtown-signs.js";
 import { rearMirror } from "./rear-mirror.js?v=2";
 import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
-import { bindAgentCopy } from "./agent-copy.js?v=2";
+import { bindAgentCopy } from "./agent-copy.js?v=civic1";
 import { asphalt } from "./asphalt.js";
 import { measure } from "./street-level.js?v=town1";
 import { shopClock } from "./shopfront.js?v=town1";
@@ -20,7 +21,7 @@ import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=rain1";
 import { streets } from "./street.js?v=park4";
 const world = await (await fetch("/world.json")).json();
-import { connect, orient, turnDelta } from "./online.js?v=grip1";
+import { connect, orient, turnDelta } from "./online.js?v=civic1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -246,6 +247,7 @@ function clearInput() {
 }
 window.addEventListener("orientationchange", clearInput);
 function toggle() {
+  if(build&&visiting){visiting=false;zoom=320;}
   build = !build;
   clearInput();
   focus.copy(car.position);
@@ -258,7 +260,7 @@ function toggle() {
 }
 $("mode").onclick = toggle;
 function scale(n) {
-  zoom = T.MathUtils.clamp(zoom * n, 160, 900);
+  zoom = T.MathUtils.clamp(zoom * n, visiting?10:160, 900);
 }
 $("plus").onclick = () => scale(0.8);
 $("minus").onclick = () => scale(1.25);
@@ -312,7 +314,16 @@ function apply(row) {
   }
   landmark(l);
 }
+let visiting=false;
+const refreshSociety=societyUI(scene,(x,z)=>{
+  if(!build)toggle();
+  fixed=null;
+  visiting=true;
+  focus.set(x,0,z);
+  zoom=18;
+});
 const session = connect({
+  refreshSociety,
   elevation: home.elevation,
   exhibits,
   scene,
@@ -327,7 +338,7 @@ const c = $("map").getContext("2d"),
   clock = new T.Clock(),
   pos = car.position;
 // ?cam=x,y,z,toX,toY,toZ,fov pins the camera for checks against photographs.
-const fixed = new URLSearchParams(location.search)
+let fixed = new URLSearchParams(location.search)
   .get("cam")
   ?.split(",")
   .map(Number);
@@ -378,8 +389,13 @@ function frame() {
     focus.z = T.MathUtils.clamp(focus.z - s * dt * zoom * 0.7, b, d);
     $("location").textContent =
       "X " + Math.round(focus.x) + " · Z " + Math.round(focus.z);
-    cam.position.set(focus.x, zoom, focus.z + zoom * 0.24);
-    cam.lookAt(focus);
+    if(visiting){
+      cam.position.set(focus.x+.34*zoom, .42*zoom, focus.z+.79*zoom);
+      cam.lookAt(focus.x,2.4,focus.z);
+    }else{
+      cam.position.set(focus.x, zoom, focus.z + zoom * 0.24);
+      cam.lookAt(focus);
+    }
   } else if (!seated) {
     const distance = cam.aspect < .8 ? 10.5 : 8;
     cam.position.set(pos.x - dx * distance, pos.y + (cam.aspect < .8 ? 4.3 : 3.4), pos.z - dz * distance);

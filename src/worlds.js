@@ -6,7 +6,7 @@ const vector = (a, min, max) =>
 function validate(ok) {
   if (!ok) throw Error("Invalid world program or output");
 }
-function clean(result, rule = false, players = []) {
+export function clean(result, rule = false, players = []) {
   const { state = {}, parts = [], hud = "" } = result;
   validate(
     state &&

@@ -27,7 +27,7 @@ export function orient(mesh, body, dt, blend) {
   return pose.heading;
 }
 
-export function connect({ elevation, exhibits, scene, car, apply, status, endpoint, clearInput }) {
+export function connect({ refreshSociety, elevation, exhibits, scene, car, apply, status, endpoint, clearInput }) {
   const peers = new Map();
   let ws,
     id,
@@ -81,6 +81,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
         m.snapshot.forEach(apply);
         old = "";
       }
+      if(m.society) refreshSociety?.();
       if (m.module) models.register(m.module, true);
       if (m.edit) {
         revision = m.edit.rev;

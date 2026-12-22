@@ -1,0 +1,49 @@
+#civic-open { color: var(--mint); }
+#civic-panel {
+  width: min(390px, 94vw);
+  height: min(664px, 90dvh);
+  padding: 0 20px;
+  color: #fafbfd;
+  background: #111720fa;
+  box-shadow: 0 20px 80px #03061077;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+}
+#civic-panel[open] { display: flex; flex-direction: column; }
+.civic-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 2px; }
+.civic-head h2 { font-size: 24px; letter-spacing: -.7px; margin: 0; }
+.civic-head button { width: 40px; height: 40px; padding: 0; font-size: 24px; }
+.civic-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 14px -8px 0;
+  padding: 0 8px 12px;
+  border-top: 1px solid var(--edge);
+  scrollbar-width: thin;
+}
+.civic-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; color: #bdc9d8; font-size: 12px; margin-top: 14px; }
+.civic-stats strong { display: block; color: white; font-size: 21px; letter-spacing: -.4px; }
+.civic-body h3 { font-size: 11px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--mint); margin: 22px 0 9px; }
+.civic-meter { display: grid; grid-template-columns: 60px 1fr 66px; align-items: center; gap: 10px; margin: 8px 0; text-transform: capitalize; }
+.civic-meter span { text-align: right; font-size: 12px; }
+.civic-meter div { height: 5px; border-radius: 5px; background: #343d49; }
+.civic-meter div div { background: var(--mint); }
+.civic-body article + article { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--edge); }
+.civic-body p { margin: 3px 0; font-size: 13px; line-height: 1.45; color: #d0dae5; }
+.civic-body .civic-error { color: #ff946f; }
+.civic-meta { font-size: 12px; color: #a6b8c9; }
+.civic-bottom { border-top: 1px solid var(--edge); padding: 13px 0 16px; margin-top: auto; }
+.civic-bottom > button { width: 100%; min-height: 44px; }
+@media (max-width: 580px) {
+  #civic-open { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
+}
+@media (min-width: 491px) and (max-width: 580px) {
+  #civic-open { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
+}
+.civic-visit { float:right; margin-left:8px; padding:8px 13px; color:var(--mint); font-size:13px; }
+.civic-body article { display: flow-root; }
+.civic-bottom > button { margin-top: 8px; }
+.civic-bottom { max-height: 42dvh; overflow: auto; flex-shrink: 0; }

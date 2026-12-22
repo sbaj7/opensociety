@@ -18,7 +18,15 @@ export class WorldRoom extends DurableObject {
         (query, ...args) => ctx.storage.sql.exec(query, ...args).toArray(),
         await sandbox(wasm),
       );
+      if(await ctx.storage.getAlarm()===null){
+        this.room.civicTurn();
+        await ctx.storage.setAlarm(this.room.society.data.nextTurn);
+      }
     });
+  }
+  async alarm() {
+    this.room.civicTurn();
+    await this.ctx.storage.setAlarm(this.room.society.data.nextTurn);
   }
   fetch(req) {
     if (new URL(req.url).pathname !== "/play") return this.room.api(req);
@@ -42,6 +50,7 @@ export default {
       return new Response(null, { status: 403 });
     if (
       ![
+        "/account","/credits","/works","/society",
         "/api",
         "/api/mcp",
         "/play",
