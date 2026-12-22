@@ -9,12 +9,63 @@ export function registerWalker() {
     if (typeof mod.walk !== "function") throw Error("Invalid walker animation");
   });
 }
-let current = {},
-  busy = false;
+let busy = false;
 const listeners = new Map();
 export function onVehicleChange(name, prepare) {
   listeners.set(name, prepare);
 }
+// A manifest may reach an edge before the assets it names. Failed module
+// URLs can stay cached for the page lifetime, so retry with a fresh URL.
+export function rendererUpdater(active, handlers, load, report) {
+  const current = new Map(),
+    failures = new Map();
+  return async (manifest) => {
+    await Promise.all(
+      Object.keys(active).map(async (name) => {
+        const hash = manifest[name],
+          apply = handlers.get(name);
+        if (
+          !apply ||
+          typeof hash !== "string" ||
+          !/^[a-f0-9]{16}$/.test(hash) ||
+          current.get(name) === hash
+        )
+          return;
+        const previous = failures.get(name);
+        const attempt = previous?.hash === hash ? previous.attempt : 0;
+        if (attempt && Date.now() < previous.retryAt) return;
+        const suffix = attempt ? "?retry=" + attempt : "";
+        try {
+          const mod = await load("./" + name + "." + hash + ".js" + suffix);
+          apply(mod);
+          active[name] = mod;
+          current.set(name, hash);
+          failures.delete(name);
+          report(name, hash);
+        } catch (error) {
+          // Retry on the next poll, then back off only this revision.
+          const delay = attempt ? 5000 * 2 ** Math.min(6, attempt) : 0;
+          failures.set(name, {
+            hash,
+            attempt: attempt + 1,
+            retryAt: Date.now() + delay,
+          });
+          if (!attempt) report(name, hash, error);
+        }
+      }),
+    );
+  };
+}
+const update = rendererUpdater(
+  vehicles,
+  listeners,
+  (url) => import(url),
+  (name, hash, error) => {
+    if (error)
+      console.warn("Keeping previous renderer until retry", name, hash, error);
+    else console.info("Vehicle renderer applied", name, hash);
+  },
+);
 export function watchVehicles() {
   async function check() {
     if (busy || document.hidden) return;
@@ -22,18 +73,7 @@ export function watchVehicles() {
     try {
       const res = await fetch("/vehicles.json", { cache: "no-store" });
       if (!res.ok) return;
-      const next = await res.json();
-      for (const name of Object.keys(vehicles)) {
-        const hash = next[name];
-        if (!/^[a-f0-9]{16}$/.test(hash) || hash === current[name]) continue;
-        const mod = await import("./" + name + "." + hash + ".js");
-        const replace = listeners.get(name);
-        if (!replace) continue;
-        replace(mod);
-        vehicles[name] = mod;
-        current[name] = hash;
-        console.info("Vehicle renderer applied", name, hash);
-      }
+      await update(await res.json());
     } catch (e) {
       console.warn("Keeping previous vehicle renderer", e);
     } finally {
