@@ -56,16 +56,21 @@ export class ValleyRoom extends DurableObject {
       };
       if(await ctx.storage.getAlarm()===null){
         this.room.civicTurn();
-        await ctx.storage.setAlarm(this.room.society.data.nextTurn);
+        await ctx.storage.setAlarm(this.room.society.nextWake());
       }
     });
   }
   async alarm(){
     this.room.civicTurn();
-    await this.ctx.storage.setAlarm(this.room.society.data.nextTurn);
+    await this.ctx.storage.setAlarm(this.room.society.nextWake());
   }
-  fetch(req){
-    if(new URL(req.url).pathname!=="/frontier/live")return this.room.api(req);
+  async fetch(req){
+    if(new URL(req.url).pathname!=="/frontier/live"){
+      const response=await this.room.api(req);
+      if(req.method==="POST"&&response.ok&&new URL(req.url).pathname==="/frontier/society")
+        await this.ctx.storage.setAlarm(this.room.society.nextWake());
+      return response;
+    }
     if(req.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response(null,{status:426});
     const [client,socket]=Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(socket);

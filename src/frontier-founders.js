@@ -15,7 +15,8 @@ function settler(id,mission,need,partner,design){
       const a=here(p);
       return a?n+Math.max(0,42-Math.hypot(s.x-a.x,s.z-a.z)):n;
     },0);
-    const site=free.sort((a,b)=>score(a)-score(b))[0].id;
+    let site=free[0].id,best=Infinity;
+    for(const s of free){const value=score(s);if(value<best){site=s.id;best=value}}
     const supply=Math.min(12,Math.floor(budget)-3,Math.max(6,Math.ceil(level/6)));
     const benefits={food:0,energy:0,shelter:0};
     benefits[need]=supply;

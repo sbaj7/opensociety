@@ -8,7 +8,7 @@ const clamp=n=>Math.min(100,Math.max(0,Math.round(n)));
 export function live(d,works,mature){
   const s=d.life,t=d.turn;
   const record=(text,place)=>s.events.unshift({text,turn:t,x:place?.x,z:place?.z});
-  const venues=works.filter(w=>w.parts.length&&Math.hypot(w.x,w.z)<=40);
+  const venues=works.filter(w=>w.parts.length);
   const find=use=>venues.find(w=>w.use===use);
   const hall=find("gathering"),field=find("sport"),studio=find("art");
   for(const k of ["food","energy","shelter"])if(find(k))d.needs[k]=Math.max(0,d.needs[k]-3);
@@ -55,7 +55,7 @@ export function live(d,works,mature){
   if(s.prosperity>=5){
     const baby=resident(s.nextId++,t);
     s.people.push(baby);s.births++;s.prosperity=0;
-    record(baby.name+" was born after five settled turns with spare beds and supplies.",homes[0]||find("shelter"));
+    record(baby.name+" was born once the settlement had enough food and a spare bed.",homes[0]||find("shelter"));
   }else if(shortage>88&&t%5===0&&s.people.length>3){
     const leaving=s.people.splice(Math.floor(s.people.length/2),1)[0];
     record(leaving.name+" left the valley in search of supplies.");

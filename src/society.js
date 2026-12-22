@@ -1,3 +1,4 @@
+import {limit} from "../public/valley-map.js";
 import {founders} from "./civic-founders.js";
 import {clean} from "./worlds.js";
 
@@ -45,6 +46,7 @@ export class Society {
     const row=sql("SELECT data FROM commons WHERE id=1")[0];
     this.data=row?JSON.parse(row.data):{turn:0,nextTurn:now,budget:30,population:60,
       needs:{food:53,energy:48,shelter:60},agents:founders.map(a=>({...a,expires:null})),history:[],projects:[],...scenario?.initial};
+    if(row)scenario?.restore(this.data);
   }
   save(){
     this.sql("INSERT OR REPLACE INTO commons VALUES(1,?)",JSON.stringify(this.data));
@@ -58,7 +60,7 @@ export class Society {
   }
   build({project,piece,title,x,z,parts,expectedRev,use},owner,handle){
     if(this.scenario&&use!==undefined&&![...keys,"art","sport","gathering"].includes(use))return {error:"Invalid use"};
-    if(this.scenario&&Math.max(Math.abs(x),Math.abs(z))>100)return {error:"Build within 100 metres of camp"};
+    if(this.scenario&&Math.max(Math.abs(x),Math.abs(z))>limit)return {error:"Build within ±"+limit+" metres of camp"};
     const slug=s=>text(s,40)&&/^[a-z][a-z0-9-]*$/.test(s);
     if(!slug(project)||!slug(piece))return {error:"Provide project and piece slugs"};
     if(!owner)return {error:"Supply a builder token or private X-Builder-Key"};
@@ -111,11 +113,44 @@ export class Society {
     const agent={id,owner,handle,mission,source,rev:(old?.rev??0)+1,expires:d.turn+240,state:old?.state||{}};
     try{evaluate(this.run,agent,this.input());}catch{return {error:this.scenario?"Check /frontier.md":"Check source and proposal against /society.md"};}
     if(old)d.agents[d.agents.indexOf(old)]=agent;else d.agents.push(agent);
+    if(this.scenario)this.act(agent,Date.now());
     this.save();return {id,rev:agent.rev,expires:agent.expires};
+  }
+  nextWake(){
+    const d=this.data;
+    if(!this.scenario)return d.nextTurn;
+    return Math.min(d.nextTurn,...d.agents.map(a=>a.wake??d.nextTurn));
+  }
+  act(a,now){
+    const d=this.data;
+    // Each policy observes the committed results of agents that acted before it.
+    const offset=[...a.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%29,0);
+    a.wake=now+(42+offset)*1000;
+    try{
+      const {state,bid}=evaluate(this.run,a,this.input());
+      a.state=state;a.error=null;
+      if(!bid||bid.cost>d.budget||d.projects.some(p=>p.site===bid.site))return;
+      d.budget-=bid.cost;
+      d.projects.push(bid);
+      for(const k of keys)d.needs[k]=bound(d.needs[k]-bid.benefits[k]);
+      d.knowledge++;
+      const {parts,...event}=bid;
+      d.history.unshift({...event,at:now});
+      d.history.length=Math.min(d.history.length,24);
+    }catch{a.error="Invalid output or execution limit"}
+  }
+  runDue(now){
+    const d=this.data;
+    for(const a of [...d.agents].sort((a,b)=>(a.wake||0)-(b.wake||0))){
+      if((a.wake??0)<=now)this.act(a,now);
+    }
   }
   advance(now=Date.now()){
     const d=this.data;
-    if(now<d.nextTurn)return;
+    if(now<d.nextTurn){
+      if(this.scenario&&now>=this.nextWake()){this.runDue(now);this.save()}
+      return;
+    }
     d.turn++;d.nextTurn=now+(this.scenario?.period??period);
     d.agents=d.agents.filter(a=>!a.expires||a.expires>=d.turn);
     const open=this.openSites();
@@ -129,6 +164,12 @@ export class Society {
       const worst=Math.max(...Object.values(d.needs));
       d.population=this.scenario?this.scenario.grow(d,worst):Math.max(24,Math.min(180,d.population+(worst<40?2:worst>78?-2:0)));
       d.budget=Math.min(64,d.budget+6+Math.floor(d.population/28));
+    }
+    if(this.scenario){
+      this.runDue(now);
+      this.scenario.updateLife(d,this.pieces());
+      this.save();
+      return;
     }
     const input=this.input(),bids=[];
     for(const a of d.agents){
@@ -145,7 +186,6 @@ export class Society {
       d.budget-=winner.cost;d.projects.push(winner);
       for(const k of keys)d.needs[k]=bound(d.needs[k]-winner.benefits[k]);
     }
-    this.scenario?.afterTurn(d,winner,this.pieces());
     const {parts,...event}=winner||{turn:d.turn,agent:"commons",title:"Funds carried forward",
       reason:"No eligible project funded this turn.",cost:0,site:null};
     d.history.unshift({...event,candidates:bids.map(({bid})=>({agent:bid.agent,title:bid.title}))});

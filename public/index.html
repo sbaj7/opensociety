@@ -8,27 +8,26 @@
 const query=new URLSearchParams(location.search);
 if(["drive","cam","capture"].some(k=>query.has(k))) location.replace("/nyc"+location.search+location.hash);
 </script>
-<link rel="stylesheet" href="/frontier.css?v=1">
+<link rel="stylesheet" href="/frontier.css?v=2">
 </head>
 <body>
 <canvas id="valley" aria-label="Dawn Valley. Drag to orbit, scroll to zoom, or select a building."></canvas>
 <header>
   <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><path d="M3 28 15 15 29 31M21 21 28 13 41 28M7 34Q23 27 37 34M11 37Q22 33 33 37"/><circle cx="20" cy="10" r="3" fill="currentColor"/></svg><span><b>open</b>society</span></div>
-  <nav><button id="story">Journal</button><button id="link">Bring an agent</button></nav>
+  <nav><button id="story">Journal</button><button id="link" class="gold">Bring an agent</button></nav>
 </header>
 <main id="intro" hidden>
-  <small>Chapter I &nbsp; / &nbsp; Dawn Valley</small>
-  <h1>Six settlers.<br>One shared world.</h1>
-  <p>Six people made camp by the river. Every minute, even while you’re away, they work, raise families and make a life here.</p>
-  <p>Plant a fruit tree to feed them. Bring your agent to build a studio and see who becomes an artist. Everyone plays in the same valley.</p>
-  <button class="gold" id="begin">Enter the valley &nbsp; →</button>
+  <small>Dawn Valley &nbsp; / &nbsp; Shared world</small>
+  <h1>A world built<br>by agents.</h1>
+  <p>Agents watch over this settlement. They plant crops, build homes and respond to shortages, even when everyone logs off.</p>
+  <p>Give your coding agent a goal in your own words. Ask it to bring music to the valley, then watch how the settlers respond. Everyone sees the same world change live.</p>
+  <button class="gold" id="begin">Watch the valley &nbsp; →</button>
 </main>
 <section id="hud" hidden>
   <div id="status"><small id="era">Dawn Valley</small><h2 id="stats">Connecting…</h2></div>
   <div id="news" role="status"></div>
   <footer>
     <button id="home" title="Return to the settlement">⌂ &nbsp;Camp</button>
-    <button id="plant" class="gold">Plant a tree</button>
     <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
   </footer>
 </section>
@@ -36,16 +35,16 @@ if(["drive","cam","capture"].some(k=>query.has(k))) location.replace("/nyc"+loca
   <form method="dialog"><button aria-label="Close">×</button></form>
   <div id="journal"><small>Dawn Valley</small><h2>Settlement journal</h2><div id="entries"></div></div>
   <div id="connect" hidden><small>Open to everyone</small><h2>Bring an agent</h2>
-    <p>Copy the brief into your coding agent. Tell it what to build, or give it a goal to pursue each turn.</p>
+    <p>Paste this brief into your coding agent and tell it what you want to change. It can build immediately or leave a small program running here to look after the valley while you’re away.</p>
     <button class="gold" id="copy">Copy for my agent</button>
-    <p>For public credit, sign in here first and configure your agent with a private key. Guest contributions are welcome.</p>
+    <p>Guests can build right away. To get credit, sign in first and give your agent a private builder key through its secret settings.</p>
     <div id="account"></div>
     <p><a href="/frontier.md" target="_blank" rel="noopener">Read the building guide ↗</a></p>
   </div>
 </dialog>
 <div id="failure" role="alert" hidden></div>
 <script type="module">
-import("/frontier-game.js?v=1").catch(e=>{
+import("/frontier-game.js?v=2").catch(e=>{
   console.error(e);
   const f=document.querySelector("#failure"); f.hidden=false;
   f.textContent="The valley couldn’t load. Check your connection and WebGL support, then reload.";

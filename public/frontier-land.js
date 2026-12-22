@@ -1,3 +1,4 @@
+import {clearance} from "./valley-map.js";
 import * as T from "./three.module.min.js";
 import { grove } from "./trees.js";
 
@@ -23,20 +24,20 @@ export function landscape(scene,seed) {
     return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v);
   }
   function field(x,z) {
-    const edge=Math.max(-16-x,x-21,Math.abs(z)-19);
+    const edge=clearance(x,z);
     if(edge<=0)return 2;
     const r=Math.hypot(x,z);
-    const bank=-28+3*Math.sin(z*.123)-6*Math.sin(z*.047)+7*Math.sin(z*.084)*smooth(20,85,Math.abs(z));
-    const coast=44+8*Math.sin(x*.099)+12*(noise(x,z,19)-.5);
+    const bank=-28+smooth(20,140,Math.abs(z))*(-23+19*Math.sin(z*.024))+3*Math.sin(z*.123)-6*Math.sin(z*.047)+7*Math.sin(z*.084)*smooth(20,85,Math.abs(z));
+    const coast=765+42*Math.sin(x*.012);
     const shore=Math.min(Math.abs(x-bank)-6.8-2.6*Math.cos(.095*z)-.7*(noise(x,z,2)-.5),coast-z);
     const rough=noise(x,z,4)-.5, hills=noise(x,z,26);
-    let y=2+smooth(0,21,edge)*(.6*rough+2.8*hills+.23*(noise(x,z,1.4)-.5));
-    const mountains=smooth(45,175,r);
+    let y=2+smooth(0,24,edge)*(.16*rough+.7*hills+2.7*noise(x,z,120));
+    const mountains=smooth(535,870,Math.max(Math.abs(x),Math.abs(z)));
     // Warped ridges descend toward a glacial inlet.
     if(mountains>0) {
       const u=x+27*(noise(x+12,z,42)-.5),v=z+33*(noise(x,z-13,53)-.5);
       const ridge=s=>1-Math.abs(2*noise(u,v,s)-1);
-      const mass=Math.pow(ridge(77),2)*74+ridge(34)*32+ridge(17)*15+ridge(7)*6+rough*4;
+      const mass=Math.pow(ridge(196),2)*44+ridge(96)*21+ridge(37)*7+rough*2;
       y+=mountains*mass*(.7+.65*hills);
     }
     const river=lerp(-3.6,2,smooth(-7,5,shore));
@@ -44,8 +45,8 @@ export function landscape(scene,seed) {
     return lerp(2,y,smooth(0,3.6,edge));
   }
   // Square grid with a sub-metre centre and progressively wider mountain rows.
-  const n=126, span=2*n+1,axis=[];
-  for(let i=-n;i<=n;i++)axis.push(Math.sign(i)*(.75*Math.abs(i)+.065*Math.max(0,Math.abs(i)-55)**2));
+  const n=190, span=2*n+1,axis=[];
+  for(let i=-n;i<=n;i++)axis.push(Math.sign(i)*(.75*Math.abs(i)+.021*Math.max(0,Math.abs(i)-42)**2+.29*Math.max(0,Math.abs(i)-150)**2));
   const pos=[],idx=[],uv=[],heights=[],waterIdx=[];
   for(let j=0;j<span;j++)for(let i=0;i<span;i++){
     const x=axis[i],z=axis[j],y=Math.fround(field(x,z));
@@ -127,14 +128,14 @@ export function landscape(scene,seed) {
   water.receiveShadow=true;scene.add(water);
 
   // A ribbon of open meadow keeps the camera sightline into camp unobstructed.
-  const vacant=(x,z)=>Math.max(-15-x,x-20,Math.abs(z)-18);
+  const vacant=clearance;
   const trees=[],stones=[],grass=[],dark=[];
-  for(let i=0;i<2050;i++){
-    const theta=rand()*6.283,r=21+rand()*114,x=Math.cos(theta)*r,z=Math.sin(theta)*r;
+  for(let i=0;i<3300;i++){
+    const theta=rand()*6.283,r=21+rand()*(i<700?130:635),x=Math.cos(theta)*r,z=Math.sin(theta)*r;
     const y=height(x,z),h=3.5+rand()*7;
     if(vacant(x,z)<h*.42+1 || y<1.2||y>39||Math.abs(height(x+1,z)-y)>1.2)continue;
     if(z>13&&Math.abs(x-.71*z)<12)continue;
-    if(noise(x+8,z,16)+rand()*.29<.57)continue;
+    if(noise(x+8,z,31)+rand()*.26<.63)continue;
     if(trees.some(t=>(t[0]-x)**2+(t[2]-z)**2<9))continue;
     trees.push([x,y-.14,z,h,[0x5b752b,0x628f48,0x45692c,0x91a339,0x345c3e][i%5]]);
     if(r<75)dark.push([x,y+.04,z,h*.67]);

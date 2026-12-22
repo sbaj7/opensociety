@@ -137,7 +137,7 @@ export class Room {
     return entry;
   }
   civicTurn(now=Date.now()) {
-    if(now<this.society.data.nextTurn)return;
+    if(now<this.society.nextWake())return;
     this.society.advance(now);
     this.broadcast({society:true});
   }

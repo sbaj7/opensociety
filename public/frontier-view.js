@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import {landscape} from "./frontier-land.js";
+import {landscape} from "./frontier-land.js?v=2";
 import {settlers} from "./frontier-life.js";
 import {sky} from "./sky.js";
 import {grove,leafMaterial} from "./trees.js";
@@ -13,7 +13,7 @@ export function view(canvas,onGround){
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.08;
   const camera=new T.PerspectiveCamera(51,1,.12,2400), scene=new T.Scene();
-  scene.fog=new T.FogExp2(0xf6dfbf,.0059);
+  scene.fog=new T.FogExp2(0xf6dfbf,.0027);
   const sun=new T.DirectionalLight(0xffdfb1,3.55);
   const light=new T.Vector3(-49,39,-24);
   sun.position.copy(light);
@@ -28,12 +28,8 @@ export function view(canvas,onGround){
   const buildings=projectRenderer(scene,2), works=projectRenderer(scene,0);
   const aim=new T.Vector3(0,3,0), target=aim.clone();
   const clamp=T.MathUtils.clamp;
-  let angle=.84, pitch=.35, distance=54, desired=54, opening=true, plantingMode=false;
+  let angle=.84, pitch=.36, distance=75, desired=75, opening=true;
   let orchard, previous, data;
-  const marker=new T.Mesh(new T.RingGeometry(.56,.7,36),new T.MeshBasicMaterial({color:0xffed9c}));
-  marker.rotation.x=-Math.PI/2;
-  marker.visible=false;
-  scene.add(marker);
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     camera.aspect=w/h;
@@ -46,7 +42,10 @@ export function view(canvas,onGround){
   window.addEventListener("resize",resize);
   function sync(next){
     data=next;
-    buildings(data.projects);
+    buildings(data.projects.map(w=>{
+      const dy=land.height(w.x,w.z)-2;
+      return dy?{...w,parts:w.parts.map(p=>({...p,at:[p.at[0],p.at[1]+dy,p.at[2]]}))}:w;
+    }));
     works(data.works.map(w=>{
       const y=land.height(w.x,w.z);
       return {...w,parts:w.parts.map(p=>({...p,at:[p.at[0],p.at[1]+y,p.at[2]]}))};
@@ -68,7 +67,7 @@ export function view(canvas,onGround){
     scene.add(orchard);
   }
   function focus(x,z){
-    target.set(clamp(x,-150,150),3,clamp(z,-150,150));
+    target.set(clamp(x,-510,510),3,clamp(z,-510,510));
     desired=15;
   }
   function home(){
@@ -76,10 +75,10 @@ export function view(canvas,onGround){
     desired=camera.aspect<1?37:28;
     pitch=.53;
   }
-  function zoom(factor){desired=clamp(desired*factor,4.4,130)}
+  function zoom(factor){desired=clamp(desired*factor,4.4,640)}
   function pan(dx,dz){
-    target.x=clamp(target.x+dx*Math.cos(angle)+dz*Math.sin(angle),-150,150);
-    target.z=clamp(target.z-dx*Math.sin(angle)+dz*Math.cos(angle),-150,150);
+    target.x=clamp(target.x+dx*Math.cos(angle)+dz*Math.sin(angle),-510,510);
+    target.z=clamp(target.z-dx*Math.sin(angle)+dz*Math.cos(angle),-510,510);
   }
   const pointers=new Map(), keys=new Set();
   const ray=new T.Raycaster(), ground=new T.Plane(new T.Vector3(0,1,0),-2);
@@ -102,15 +101,7 @@ export function view(canvas,onGround){
   const span=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);
-    if(!old){
-      if(plantingMode){
-        const pt=hit(e);
-        marker.visible=!!pt&&pt.x>=-15&&pt.x<=20&&Math.abs(pt.z)<=18;
-        if(marker.visible)marker.position.set(pt.x,2.06,pt.z);
-      }
-      return;
-    }
-    marker.visible=false;
+    if(!old)return;
     if(tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5)tap=null;
     const dx=e.clientX-old.clientX,dy=e.clientY-old.clientY;
     const before=[...pointers.values()];
@@ -134,7 +125,6 @@ export function view(canvas,onGround){
     tap=null;
   };
   canvas.onpointercancel=e=>{pointers.delete(e.pointerId);tap=null};
-  canvas.onpointerleave=()=>marker.visible=false;
   window.addEventListener("keydown",e=>{
     if(!document.querySelector("dialog[open]")&&!e.metaKey&&!e.ctrlKey)keys.add(e.key.toLowerCase());
   });
@@ -153,8 +143,10 @@ export function view(canvas,onGround){
     const ease=reduce.matches?1:1-Math.exp(-dt*5);
     aim.lerp(target,ease);
     distance+=(desired-distance)*ease;
-    const horizontal=distance*Math.cos(pitch);
-    camera.position.set(aim.x+horizontal*Math.sin(angle),aim.y+distance*Math.sin(pitch),aim.z+horizontal*Math.cos(angle));
+    const elevation=Math.max(pitch,Math.min(1.31,distance*.003));
+    scene.fog.density=.0027/(1+distance/270);
+    const horizontal=distance*Math.cos(elevation);
+    camera.position.set(aim.x+horizontal*Math.sin(angle),aim.y+distance*Math.sin(elevation),aim.z+horizontal*Math.cos(angle));
     camera.position.y=Math.max(camera.position.y,land.height(camera.position.x,camera.position.z)+1.8);
     camera.lookAt(aim);
     sun.target.position.copy(aim).round();
@@ -162,10 +154,5 @@ export function view(canvas,onGround){
     people.update(now*.001);
     renderer.render(scene,camera);
   });
-  return {sync,focus,home,zoom,enter(){opening=false;home()},planting(active){
-    plantingMode=active;
-    canvas.style.cursor=active?"crosshair":"";
-    marker.visible=false;
-    if(active){home();pitch=1.15;desired=camera.aspect<1?53:45}
-  }};
+  return {sync,focus,home,zoom,enter(){opening=false;home()}};
 }
