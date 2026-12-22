@@ -243,6 +243,6 @@ export function streets(scene, roads, sun, renderer, car, home, mobile = false) 
 
 // The first path faces the storefronts, the second follows the bicycle tails.
 export const madisonPaths=[
-  [[56.45,-165.6],[60.45,-202.8],[62.75,-202.45],[58.78,-165.15]],
+  [[56.96,-165.6],[61.45,-202.8],[62.75,-202.45],[58.78,-165.15]],
   [[73.08,-175],[75.46,-198.8],[76.38,-198.6],[74.1,-174.7]],
 ];

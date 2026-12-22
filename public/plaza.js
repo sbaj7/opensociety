@@ -1,3 +1,4 @@
+import {squareEdge} from "./square-edge.js";
 import { mountPlazaPart } from "./plaza-live.js";
 import * as garden from "./plaza-garden.js";
 import * as kiosks from "./plaza-kiosks.js";
@@ -62,6 +63,7 @@ const SIGNALS = [
 ];
 // Bishop's-crook lamps, with the side their arm reaches toward.
 const LAMPS = [
+  [87.5,-169.8,1,.52],[94,-182,1,.52],[99.7,-155.4,-1,-.52],[93.5,-141,-1,-.52],
   [43.5, -36.5, -1, -0.5], [58.4, -22.2, 1, 0.2], [54.2, -1.6, 1, 0.2],
   [61.6, -101.5, -0.9, -0.5], [75.4, -98.6, 1, 0.1], [67.2, -112.2, -0.9, -0.5],
   [52.4, -84, -0.9, -0.5], [13, 6.4, -0.9, -0.5], [27, -19.4, -0.9, -0.5],
@@ -70,6 +72,7 @@ const LAMPS = [
 // People standing about: groups in conversation [x, z, how many], and lines
 // at the two kiosk windows [window x, z, step away x, z, how many].
 export const CHATS = [
+  [79.1,-171,3],[100.2,-153,2],[97,-147,3],[87.2,-180,2],
   [66.6, -75.6, 3], [70.4, -94.6, 2], [57, -34.6, 2], [51.4, -5.6, 3],
   [72.4, -113.9, 2],
 ];
@@ -315,6 +318,7 @@ export function furniture(group, data, elevation) {
       if (clear) tree(x, z, 0.3 + rand() * 0.14, pick([0x5f7d38, 0x71893a, 0x55753a]), 1.05);
     }
 
+  squareEdge(group,add,floor);
   let balls;
   for (const [name, list] of Object.entries(lots)) {
     const m = new T.InstancedMesh(
