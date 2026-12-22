@@ -4,6 +4,7 @@ import * as T from "./three.module.min.js";
 // (x east, z south, y up) and may export tick(seconds, camera).
 // [file, lots it stands in for, centre, metres at which it appears]
 export const SITES = [
+  ["cooper-union", [34518], [-38, 1292], 850],
   ["wash-row", [491906, 398218, 139792, 648218, 503058, 136737], [-495, 1110], 510],
   ["wash-arch", [442932], [-599.53, 1084.055], 800],
   ["wash-park", [], [-629.46, 1131.46], 650],
