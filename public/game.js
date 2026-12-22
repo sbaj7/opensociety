@@ -1,3 +1,4 @@
+import { rearMirror } from "./rear-mirror.js";
 import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
@@ -153,7 +154,7 @@ const stream = streamTiles({
   );
 const car = vehicles.coupe.coupe(0xc32323);
 scene.add(car, cam);
-let interior;
+let interior, reflect;
 const ambience = streets(scene, roads, sun, r, car, home);
 let driverView = new URLSearchParams(location.search).get("view") === "driver",
   chase = world.spawn[2],
@@ -334,6 +335,7 @@ function frame() {
   if (seated) {
     driverCamera(cam, car, yaw);
     interior ??= cockpit(cam);
+    reflect ??= rearMirror(interior.root);
     interior.update(v, yaw, body?.braking);
     const lock = (body?.steer ?? 0) * 13;
     interior.wheel.rotation.z += (lock - interior.wheel.rotation.z) * (1 - Math.exp(-dt * 22));
@@ -381,6 +383,7 @@ function frame() {
   }
   $("district").textContent =
     Math.hypot(pos.x, pos.z) < 450 ? "FLATIRON DISTRICT" : "MANHATTAN";
+  if (seated) reflect(r, scene, car, cam, yaw, performance.now());
   picture.render(scene, cam);
   $("speed").textContent = Math.round(Math.abs(v) * 2.237);
   c.fillStyle = "#211f30";
