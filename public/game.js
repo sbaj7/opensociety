@@ -3,12 +3,12 @@ import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
-import { block } from "./block.js?v=row1";
+import { block } from "./block.js?v=leaf1";
 import { LOOKS, MODELS } from "./neighbours.js?v=film1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
 import { post } from "./post.js?v=sharp1";
-import { streets } from "./street.js?v=cloud1";
+import { streets } from "./street.js?v=leaf1";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=orient1";
 

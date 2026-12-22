@@ -1,3 +1,4 @@
+import { grove } from "./trees.js?v=leaf1";
 import * as T from "./three.module.min.js";
 import { outfit } from "./people.js?v=sit1";
 import { signal } from "./signals.js?v=exit1";
@@ -209,6 +210,8 @@ export function furniture(group, data, elevation) {
     if (a) blades.push([a, x, y + 4.1, z, a === "Broadway" ? 0.2 : 0.53]);
     if (b) blades.push([b, x, y + 4.4, z, b === "Broadway" ? 0.2 : -1.06]);
   }
+  const crowns = [],
+    baskets = [];
   // Bishop's-crook lampposts with hanging baskets.
   for (const [x, z, dx, dz] of LAMPS) {
     const y = floor(x, z),
@@ -222,7 +225,8 @@ export function furniture(group, data, elevation) {
     add("hook", x + a * 0.55, y + 6.5, z + b * 0.55, 1.1, 1.5, 1.1, black, ry);
     add("cone", x + a * 1.1, y + 6.42, z + b * 1.1, 0.56, 0.24, 0.56, black);
     add("ball", x + a * 1.1, y + 6.2, z + b * 1.1, 0.4, 0.44, 0.4, 0xffd99a);
-    add("ball", x + a * 0.5, y + 4.1, z + b * 0.5, 0.62, 0.5, 0.62, 0x4e7a35);
+    add("ball", x + a * 0.5, y + 4, z + b * 0.5, 0.4, 0.34, 0.4, 0x3b2f25);
+    baskets.push([x + a * 0.5, y + 3.2, z + b * 0.5, 1.35, 0x6f9440, true]);
   }
   // 23 St subway stair: dark well, green railings, globes.
   {
@@ -270,13 +274,11 @@ export function furniture(group, data, elevation) {
     }
   }
 
-  // Trees: trunk, limbs and leaf-spray cards facing out from the crown.
-  const sprays = [];
+  // Trees: trunk, limbs and and a shared crown from trees.js.
   function tree(x, z, dbh, tone, grow = 1) {
     const y = elevation(x, z),
       h = (4.4 + dbh * 30) * grow,
-      r = h * 0.3,
-      mid = h * 0.64;
+      r = h * 0.3;
     add("trunk", x, y + h * 0.27, z, dbh * 1.25, h * 0.56, dbh * 1.25, 0x4d4238);
     for (let i = 0; i < 6; i++) {
       const a = i * 1.05 + rand(),
@@ -284,23 +286,7 @@ export function furniture(group, data, elevation) {
         len = h * 0.36;
       add("trunk", x + (Math.sin(a) * Math.sin(lean) * len) / 2, y + h * 0.42 + (Math.cos(lean) * len) / 2, z + (Math.cos(a) * Math.sin(lean) * len) / 2, dbh * 0.42, len, dbh * 0.42, 0x4d4238, a, lean);
     }
-    const n = Math.round(70 + r * 42);
-    for (let i = 0; i < n; i++) {
-      const a = rand() * 6.283,
-        up = rand() * 2 - 1,
-        k = 0.45 + 0.58 * Math.cbrt(rand()),
-        flat = Math.sqrt(1 - up * up),
-        lump = 1 + 0.16 * Math.sin(a * 3 + x) * Math.cos(up * 4 + z);
-      o.position.set(
-        x + Math.cos(a) * flat * r * k * lump,
-        y + mid + up * h * 0.33 * k,
-        z + Math.sin(a) * flat * r * k * lump,
-      );
-      o.rotation.set(rand() * 1.4 - 0.7 - up * 0.8, Math.PI / 2 - a + rand() - 0.5, rand() * 6.283, "YXZ");
-      o.scale.setScalar(1.15 + rand() * 0.85);
-      o.updateMatrix();
-      sprays.push([o.matrix.clone(), tint.set(tone).multiplyScalar((0.55 + 0.5 * k + 0.22 * up) * (0.85 + rand() * 0.3)).clone()]);
-    }
+    crowns.push([x, y, z, h * (1 + (rand() - 0.5) * 0.08), tone, true]);
   }
   const TONES = {
     ginkgo: 0x9aa63f, honeylocust: 0x93a04a, cherry: 0x7f7a3e, Sophora: 0x6c8a3c,
@@ -362,29 +348,8 @@ export function furniture(group, data, elevation) {
     t.anisotropy = 8;
     return t;
   }
-  const spray = canvas(256, 256, (g) => {
-    for (let i = 0; i < 150; i++) {
-      const a = rand() * 6.283,
-        r = Math.sqrt(rand()) * 104,
-        v = 150 + rand() * 105;
-      g.fillStyle = `rgb(${v},${v},${v * 0.86})`;
-      g.beginPath();
-      g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 13 + rand() * 7, 6 + rand() * 4, rand() * 6.283, 0, 7);
-      g.fill();
-    }
-  });
-  const leafMaterial = new T.MeshLambertMaterial({
-      map: spray,
-      alphaTest: 0.45,
-      side: T.DoubleSide,
-    }),
-    leaves = new T.InstancedMesh(new T.PlaneGeometry(1, 1), leafMaterial, sprays.length);
-  sprays.forEach(([matrix, color], i) => {
-    leaves.setMatrixAt(i, matrix);
-    leaves.setColorAt(i, color);
-  });
-  leaves.castShadow = leaves.receiveShadow = true;
-  group.add(leaves);
+  group.add(grove(crowns, { cards: 330, size: 0.145, variants: 4 }));
+  group.add(grove(baskets, { cards: 60, size: 0.2, variants: 1 }));
 
   // Artificial turf under the umbrellas opposite 23 St.
   const turf = new T.Mesh(

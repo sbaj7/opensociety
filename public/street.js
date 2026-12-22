@@ -4,6 +4,7 @@ import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd, sitting, standing } from "./people.js?v=sit1";
 import { sky as dome } from "./sky.js?v=cloud1";
+import { grove } from "./trees.js?v=leaf1";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -70,7 +71,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
   registerWalker();
   const people = crowd(scene),
     props = pool(new T.BoxGeometry(), 8000),
-    leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
+    trees = [];
   const cars = liveFleet(scene);
   const paths = [];
   for (const [name, pts, width] of roads)
@@ -97,17 +98,8 @@ export function streets(scene, roads, sun, renderer, car, home) {
           const [X, Z] = point(i, w * side + side * 0.72);
           if (home.contains(X, Z)) continue;
           if ((i + id) % 3) {
-            props.add(X, 2.3, Z, 0.31, 4.6, 0.31, h, 0x594338);
-            leaves.add(
-              X,
-              5.2,
-              Z,
-              4.1,
-              5.8,
-              4.6,
-              h,
-              [0x59713c, 0x788438, 0x365747][id % 3],
-            );
+            const n = i * 7 + id * 13;
+            trees.push([X, 0, Z, 7.4 + (n % 5) * 0.7, [0x5f7a3a, 0x7b8a3c, 0x4e6d3a, 0x6f8238][n % 4]]);
           } else {
             props.add(X, 3.6, Z, 0.15, 7.2, 0.15, h, 0x373745);
             props.add(
@@ -140,7 +132,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
       }
     }
   props.finish();
-  leaves.finish();
+  scene.add(grove(trees, { cards: 110, size: 0.21, cell: 140 }));
   const trucks = liveHeavy(scene),
     drive = signalled(),
     MIX = ["sedan", "taxi", "suv", "sedan", "suv", "van", "taxi", "sedan"],
