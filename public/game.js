@@ -8,7 +8,7 @@ import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=pool1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=pool1";
+import { connect } from "./online.js?v=reconnect2";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -307,8 +307,8 @@ function frame() {
     build ? 0 : t,
     build || keys[" "],
   );
+  v = body?.speed ?? 0;
   if (body) {
-    v = body.speed;
     yaw = body.heading;
     const f = 1 - Math.exp(-dt * 22);
     car.visible = !body.hidden;

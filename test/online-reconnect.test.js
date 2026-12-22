@@ -61,9 +61,16 @@ test("server disconnect resets driving input and reconnect reconciles remote car
   assert.deepEqual(first.sent, [{ gas: 1, turn: -1, brake: false, reset: false }]);
   assert.equal(scene.children.length, 2);
   const departed = session.peers.get("c003").mesh;
+  let disposals = 0;
+  for (const { mesh } of session.peers.values())
+    mesh.userData.privatePaint.addEventListener("dispose", () => disposals++);
   first.readyState = 3;
   first.onclose({ code: 1001 });
   assert.equal(step(), null);
+  assert.equal(session.peers.size, 0);
+  assert.equal(scene.children.length, 0);
+  assert.equal(disposals, 2);
+  assert.equal(departed.parent, null);
   assert.deepEqual([gas, turn], [0, 0]);
   assert.equal(first.sent.length, 1);
 
@@ -77,7 +84,7 @@ test("server disconnect resets driving input and reconnect reconciles remote car
   assert.deepEqual(step(), body("d004", 5));
   assert.deepEqual(second.sent, [{ gas: 0, turn: 0, brake: false, reset: false }]);
   assert.deepEqual([...session.peers.keys()].sort(), ["b002", "e005"]);
-  assert.equal(departed.parent, null);
+  assert.equal(session.peers.get("b002").mesh.position.x, 21);
   assert.equal(scene.children.length, 2);
   for (const { mesh } of session.peers.values()) assert.equal(mesh.parent, scene);
   gas = -1;

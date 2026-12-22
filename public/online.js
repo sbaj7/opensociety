@@ -22,6 +22,11 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
       brakeLights(mesh,target?.braking);
     }
   });
+  function removePeer(key, peer) {
+    scene.remove(peer.mesh);
+    peer.mesh.userData.privatePaint.dispose();
+    peers.delete(key);
+  }
   function open() {
     const u = new URL(endpoint, location.href);
     u.protocol = location.protocol === "https:" ? "wss:" : "ws:";
@@ -29,6 +34,9 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
     ws.onclose = () => {
       clearInput();
       exhibits.clear();
+      // Until a fresh snapshot arrives, old cars would freeze on the road
+      // and on the minimap, then slide to their new positions on reconnect.
+      for (const [key, peer] of peers) removePeer(key, peer);
       pose = null;
       status.textContent = "Reconnecting…";
       setTimeout(open, 2000);
@@ -53,11 +61,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
       if (!m.players) return;
       status.textContent = "● " + m.players.length + " ONLINE · r" + revision;
       for (const [k, p] of peers)
-        if (!m.players.some((b) => b.id === k)) {
-          scene.remove(p.mesh);
-          p.mesh.userData.privatePaint.dispose();
-          peers.delete(k);
-        }
+        if (!m.players.some((b) => b.id === k)) removePeer(k, p);
       for (const b of m.players) {
         if (b.id === id) {
           pose = b;
