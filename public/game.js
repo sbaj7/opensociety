@@ -1,4 +1,4 @@
-import { createCurbs } from "./midtown-curbs.js";
+import { createCurbs } from "./midtown-curbs.js?v=paint2";
 import { districtName } from "./areas.js";
 import { decorateMidtown, removeMidtown } from "./midtown-signs.js";
 import { rearMirror } from "./rear-mirror.js?v=2";

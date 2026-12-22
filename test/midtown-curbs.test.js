@@ -41,7 +41,7 @@ test("Midtown crossing furniture follows streamed junctions and releases cell re
     poles.reduce((total, m) => total + m.count, 0),
     4 * 4,
   );
-  assert.ok(scene.children.every((g) => g.children.length <= 3));
+  assert.ok(scene.children.every((g) => g.children.length <= 4));
   let stripes = 0;
   for (const mesh of meshes().filter(
     (m) => m.geometry.type === "BoxGeometry",
@@ -52,6 +52,10 @@ test("Midtown crossing furniture follows streamed junctions and releases cell re
       const scale = new T.Vector3().setFromMatrixScale(mat);
       if (scale.y < 0.015) {
         stripes++;
+        assert.equal(mesh.material.polygonOffset, true);
+        assert.ok(mesh.material.polygonOffsetFactor <= -4);
+        assert.ok(mesh.material.polygonOffsetUnits < -8);
+        assert.equal(mesh.castShadow, false);
         assert.ok(
           Math.abs(scale.x - 0.58) < 0.001 && Math.abs(scale.z - 3.25) < 0.001,
         );

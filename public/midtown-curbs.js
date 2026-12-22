@@ -4,6 +4,7 @@ import * as T from "./three.module.min.js";
 // the CSCL centreline and curb-to-curb width, not individual pole surveys.
 const key = ([x, z]) => Math.round(x * 100) + "," + Math.round(z * 100);
 const cellKey = ([x, z]) => Math.floor(x / 192) + "," + Math.floor(z / 192);
+const stripeColor = 0xd9d7c9;
 const steel = 0x657074,
   iron = 0x283238,
   enamel = 0xe3a023;
@@ -69,9 +70,10 @@ function signSheet(names) {
   return new T.MeshBasicMaterial({ map });
 }
 
-// Every cell submits at most three draws: box instances, posts, printed faces.
-function furnish(edges, box, pole, metal) {
-  const boxes = [],
+// Every cell submits at most four draws: paint, boxes, posts and printed faces.
+function furnish(edges, box, pole, metal, paint) {
+  const stripes = [],
+    boxes = [],
     posts = [],
     labels = [];
   for (const edge of edges) {
@@ -81,7 +83,7 @@ function furnish(edges, box, pole, metal) {
     const at = (s, t) => [x + a * s + b * t, z + b * s - a * t];
     function part(s, t, y, w, h, d, color, turn = 0, tilt = 0, round = false) {
       const [X, Z] = at(s, t);
-      (round ? posts : boxes).push([X, y, Z, w, h, d, yaw + turn, tilt, color]);
+      (round ? posts : color === stripeColor ? stripes : boxes).push([X, y, Z, w, h, d, yaw + turn, tilt, color]);
     }
     function signalPole(s, t) {
       part(s, t, 2.045, 0.16, 4.09, 0.16, steel, 0, 0, true);
@@ -108,7 +110,7 @@ function furnish(edges, box, pole, metal) {
           0.58,
           0.012,
           3.25,
-          0xd9d7c9,
+          stripeColor,
         );
       const s = origin + dir * 1.65,
         t = dir * (half + 0.72);
@@ -148,11 +150,12 @@ function furnish(edges, box, pole, metal) {
     dummy = new T.Object3D(),
     tint = new T.Color();
   for (const [parts, geom] of [
+    [stripes, box],
     [boxes, box],
     [posts, pole],
   ]) {
     if (!parts.length) continue;
-    const m = new T.InstancedMesh(geom, metal, parts.length);
+    const m = new T.InstancedMesh(geom, parts === stripes ? paint : metal, parts.length);
     parts.forEach(([x, y, z, w, h, d, angle, tilt, color], i) => {
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, angle, tilt, "YXZ");
@@ -161,7 +164,8 @@ function furnish(edges, box, pole, metal) {
       m.setMatrixAt(i, dummy.matrix);
       m.setColorAt(i, tint.setHex(color));
     });
-    m.receiveShadow = m.castShadow = true;
+    m.receiveShadow = true;
+    m.castShadow = parts !== stripes;
     group.add(m);
   }
   if (labels.length) {
@@ -199,6 +203,11 @@ export function createCurbs(scene) {
   const box = new T.BoxGeometry(),
     pole = new T.CylinderGeometry(0.5, 0.5, 1, 9);
   const metal = new T.MeshLambertMaterial();
+  // The widest asphalt has a -4 slope bias. Match it on the paint
+  // so grazing views still see the stripes without lifting the poles.
+  const paint = new T.MeshLambertMaterial({
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -10,
+  });
   const nodes = new Map(),
     cells = new Map(),
     roads = new Map(),
@@ -223,7 +232,7 @@ export function createCurbs(scene) {
         cells.delete(id);
         continue;
       }
-      cell.group = furnish(cell.edges, box, pole, metal);
+      cell.group = furnish(cell.edges, box, pole, metal, paint);
       scene.add(cell.group);
     }
     dirty.clear();
@@ -305,6 +314,7 @@ export function createCurbs(scene) {
     box.dispose();
     pole.dispose();
     metal.dispose();
+    paint.dispose();
   }
   return { add, remove, dispose };
 }
