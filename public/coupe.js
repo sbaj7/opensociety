@@ -285,8 +285,24 @@ export function coupe(color = 0x0aadb3) {
   add(black, new T.BoxGeometry(1.52, 0.133, 0.084), 0, 0.246, 2.248);
   add(black, new T.BoxGeometry(0.81, 0.18, 0.067), 0, 0.337, -2.272);
   add(finish(0xeab443), new T.BoxGeometry(0.32, 0.151, 0.035), 0, 0.438, 2.264);
-  for (let i = -3; i <= 3; i++)
-    add(black, new T.BoxGeometry(0.018, 0.066, 0.012), i * 0.034, 0.44, 2.283);
+  // Embossed OS-23 plate and narrow polished trim above the rear valance.
+  const glyphs = [
+    0b111101101101111, 0b111100111001111, 0b000000111000000, 0b111001111100111,
+    0b111001111001111,
+  ];
+  glyphs.forEach((bits, k) => {
+    for (let i = 0; i < 15; i++)
+      if (bits & (1 << (14 - i)))
+        add(
+          black,
+          new T.BoxGeometry(0.012, 0.016, 0.006),
+          (k - 2) * 0.05 + ((i % 3) - 1) * 0.011,
+          0.438 + (2 - Math.floor(i / 3)) * 0.015,
+          2.284,
+        );
+  });
+  add(silver, new T.BoxGeometry(0.44, 0.012, 0.025), 0, 0.528, 2.268);
+  add(black, new T.BoxGeometry(1.48, 0.021, 0.067), 0, 0.822, 2.205);
   bake();
   const wheel = new T.Group(),
     kit = batch(wheel);
