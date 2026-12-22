@@ -52,8 +52,7 @@ export function cockpit(camera) {
   // Keep the car intact for shadows, reflections and the chase camera.
   for (const mat of [leather, seam]) {
     mat.transparent = true;
-    mat.depthTest = false;
-    mat.depthWrite = false;
+    mat.depthFunc = T.AlwaysDepth; // covers the car, but still leaves depth
   }
   root.renderOrder = 100;
   [dash, lip, piping, wheel, stripe].forEach((mesh, index) => {

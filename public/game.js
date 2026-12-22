@@ -1,4 +1,4 @@
-import { cockpit, driverCamera } from "./driver-camera.js?v=2";
+import { cockpit, driverCamera } from "./driver-camera.js?v=3";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
@@ -7,6 +7,7 @@ import { block } from "./block.js?v=row1";
 import { LOOKS, MODELS } from "./neighbours.js?v=row2";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
+import { post } from "./post.js?v=ao1";
 import { streets } from "./street.js?v=exit1";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=orient1";
@@ -16,9 +17,10 @@ const $ = (id) => document.getElementById(id),
   { lots, roads } = await (await fetch(world.geometry)).json(),
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(65, 1, 0.15, 2400),
-  r = new T.WebGLRenderer({ antialias: true });
+  r = new T.WebGLRenderer({ antialias: false }); // post.js multisamples
 r.domElement.id = "scene";
 document.body.append(r.domElement);
+const picture = post(r, new URLSearchParams(location.search).has("cam"));
 onresize = () => {
   r.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
@@ -26,7 +28,7 @@ onresize = () => {
 };
 onresize();
 scene.background = new T.Color(0xffc3a6);
-scene.fog = new T.FogExp2(0xffaf96, 0.003);
+scene.fog = new T.FogExp2(0xffaf96, 0.0021);
 // Shade is lit by open sky above and warm pavement and masonry below.
 scene.add(new T.HemisphereLight(0xcfdcf2, 0xb8a48c, 1.32));
 const sun = new T.DirectionalLight(0xffc18a, 3.5);
@@ -173,7 +175,7 @@ $("action").onclick = () => {
 };
 // Capture just the WebGL scene, without browser chrome or HUD controls.
 function savePhoto() {
-  r.render(scene, cam);
+  picture.render(scene, cam);
   r.domElement.toBlob((blob) => {
     if (!blob) return;
     const link = document.createElement("a");
@@ -224,7 +226,7 @@ function toggle() {
   $("tools").hidden = $("reticle").hidden = !build;
   $("mode").textContent = build ? "Drive" : "Explore";
   $("mode").blur();
-  scene.fog.density = build ? 0.00055 : 0.003;
+  scene.fog.density = build ? 0.0004 : 0.0021;
   r.domElement.style.cursor = build ? "grab" : "default";
 }
 $("mode").onclick = toggle;
@@ -376,7 +378,7 @@ function frame() {
   }
   $("district").textContent =
     Math.hypot(pos.x, pos.z) < 450 ? "FLATIRON DISTRICT" : "MANHATTAN";
-  r.render(scene, cam);
+  picture.render(scene, cam);
   $("speed").textContent = Math.round(Math.abs(v) * 2.237);
   c.fillStyle = "#211f30";
   c.fillRect(0, 0, 170, 150);
