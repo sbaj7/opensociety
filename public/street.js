@@ -1,6 +1,6 @@
 import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
-import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=queue2";
+import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=exit1";
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd, sitting, standing } from "./people.js?v=sit1";
 import * as T from "./three.module.min.js";

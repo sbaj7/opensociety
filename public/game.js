@@ -6,7 +6,7 @@ import { block } from "./block.js?v=sit1";
 import { LOOKS, MODELS } from "./neighbours.js?v=wu1";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
-import { streets } from "./street.js?v=queue2";
+import { streets } from "./street.js?v=exit1";
 const world = await (await fetch("/world.json")).json();
 import { connect, orient, turnDelta } from "./online.js?v=orient1";
 

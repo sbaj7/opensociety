@@ -239,8 +239,13 @@ export function traffic() {
   let last = -Infinity;
   const planned = (car, age) => {
     const sample = age * rate, i = Math.floor(sample);
-    // Hold the final position for one sample before releasing late cars.
-    if (i + 1 >= car.path.length) return car.path[i] ?? Infinity;
+    // The final solver sample is just short of the lane boundary. Continue
+    // at its measured speed so neither the car nor its brake lamps stall.
+    const last = car.path.length - 1;
+    if (i >= last) {
+      const end = car.path[last];
+      return end + (sample - last) * (end - car.path[last - 1]);
+    }
     return distanceAt(car.path, i, sample - i);
   };
   // Calls draw(x, z, angle, car, braking) for every vehicle at time t.
@@ -254,7 +259,7 @@ export function traffic() {
       if (restart) lane.live = [];
       const joining = [];
       for (const car of cars) {
-        const life = (car.path.length - 1) / rate,
+        const life = car.path.length / rate,
           from = restart ? t - life : t - dt;
         for (let start = car.t0 + CYCLE * Math.floor((t - car.t0) / CYCLE); start > from; start -= CYCLE)
           joining.push({ car, start, s: planned(car, t - start), v: 0, late: false });
