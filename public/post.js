@@ -1,3 +1,4 @@
+import { sheen } from "./rain-sheen.js";
 import * as T from "./three.module.min.js";
 // Frames are drawn to a linear HDR buffer first. Ambient occlusion is read back
 // from its depth: corners, ledges, wheels and shoes darken where sky is hidden.
@@ -74,6 +75,7 @@ void main(){
 }`;
 const FINISH = `${VIEW}
 uniform sampler2D color,shade,glow;uniform vec2 coarse;uniform float strength;
+${sheen}
 // Film response: deeper shade, and highlights that roll off instead of clipping.
 vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
@@ -84,6 +86,7 @@ void main(){
     float k=.0001+max(0.,1.-abs(t.g-z)/(.05+z*.03));
     sum+=t.r*k;w+=k;
   }
+  c=afterRain(c,z);
   // Direct sun is not occluded by its surroundings, so bright pixels keep more.
   float light=dot(c,vec3(.2126,.7152,.0722));
   float open=mix(1.,sum/w,strength*(1.-.55*smoothstep(.25,.9,light)));
@@ -132,6 +135,7 @@ export function post(renderer, steady = false, mobile = false) {
     across = pass(BLUR, { source: { value: raw.texture }, along: { value: new T.Vector2() } }),
     down = pass(BLUR, { source: { value: swap.texture }, along: { value: new T.Vector2() } }),
     finish = pass(FINISH, {
+      cameraWorld: { value: new T.Matrix4() }, wetStreet: { value: 0 },
       depth, lens: { value: lens }, coarse: { value: coarse }, strength: { value: 1 },
       color: { value: frame.texture }, shade: { value: raw.texture }, glow: { value: glow[0].texture },
     });
@@ -207,6 +211,8 @@ export function post(renderer, steady = false, mobile = false) {
       lens.set(e[0], e[5], e[10], e[14]);
       renderer.setRenderTarget(frame);
       renderer.render(scene, view);
+      finish.uniforms.cameraWorld.value.copy(view.matrixWorld);
+      finish.uniforms.wetStreet.value = !mobile && view.matrixWorld.elements[13] < 12 ? 1 : 0;
       finish.uniforms.strength.value = rich ? 1 : 0;
       if (rich) {
         draw(occlude, raw);

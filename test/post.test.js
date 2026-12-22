@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "../public/three.module.min.js";
 import { post } from "../public/post.js";
 
-function rig(steady) {
+function rig(steady, mobile = false) {
   const passes = [];
   let target = null;
   let ratio = 1;
@@ -14,7 +14,7 @@ function rig(steady) {
     setRenderTarget: (t) => (target = t),
     render: (scene) => passes.push({ scene, target }),
   };
-  return { picture: post(renderer, steady), passes };
+  return { picture: post(renderer, steady, mobile), passes };
 }
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(65, 1.5, 0.15, 2400);
 
@@ -72,3 +72,24 @@ test("very large screens stay inside the pixel budget", () =>
     const { width, height } = passes[0].target;
     assert.ok(picture.ratio <= 2 && width * height < 5.7e6);
   }));
+
+test("wet streets reuse scene depth, follow the camera and skip phones and explore mode", () => {
+  const view = new T.PerspectiveCamera(65, 1.5, .15, 2400);
+  view.position.set(94,3.4,-169);
+  view.updateMatrixWorld();
+  for (const mobile of [false,true]) {
+    const { picture, passes } = rig(false, mobile);
+    picture.render(scene,view);
+    const uniforms = passes.at(-1).scene.children[0].material.uniforms;
+    assert.equal(uniforms.wetStreet.value,mobile ? 0 : 1);
+    assert.deepEqual(uniforms.cameraWorld.value.elements,view.matrixWorld.elements);
+    assert.equal(uniforms.depth.value,passes[0].target.depthTexture);
+    assert.equal(passes.filter(p=>p.scene===scene).length,1);
+    view.position.y=300;
+    view.updateMatrixWorld();
+    picture.render(scene,view);
+    assert.equal(uniforms.wetStreet.value,0);
+    view.position.y=3.4;
+    view.updateMatrixWorld();
+  }
+});

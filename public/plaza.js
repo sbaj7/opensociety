@@ -147,7 +147,11 @@ export function furniture(group, data, elevation) {
     for (let j = 0; j < (i % 4 === 1 ? 4 : 64); j++) rand();
   mountPlazaPart(group, "plaza-garden", garden, mod => {
     const patch = new T.Group();
-    mod.plazaGarden(patch, UMBRELLAS, TUBS, floor);
+    // Approximate planter spacing along the park edge at 203 Fifth.
+    // Keep the adjacent bike lane and the crosswalk approaches clear.
+    const parkEdge = Array.from({ length: 10 }, (_,i) =>
+      [87.7 + i * 1.64, -150.8 - i * 2.88]);
+    mod.plazaGarden(patch, UMBRELLAS, TUBS.concat(parkEdge), floor);
     return patch;
   });
   for (const [x, z] of BOULDERS)

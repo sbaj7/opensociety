@@ -123,7 +123,7 @@ export function markings(group, material) {
   }
   const WHITE = [5.2, 5.1, 4.8],
     YELLOW = [4.6, 2.8, 0.4],
-    GREEN = [0.75, 1.35, 1.02],
+    GREEN = [1.28, 3.6, 2.54],
     RED = [1.75, 0.6, 0.6];
   // A mitred ribbon along a polyline.
   function ribbon(layer, pts, width, color, offset = 0) {

@@ -1,8 +1,8 @@
 import { finishRoad } from "./road-surface.js?v=1";
 import { roadWear } from "./road-wear.js?v=row1";
 import * as T from "./three.module.min.js";
-import { markings } from "./markings.js?v=b2";
-import { furniture } from "./plaza.js?v=plate1";
+import { markings } from "./markings.js?v=rain1";
+import { furniture } from "./plaza.js?v=rain1";
 // The spawn block (5 Ave / Broadway, 22-25 St) from surveyed city geometry.
 // Data: runtime/block.mjs. Everything here is scenery, never shared state.
 export const CURB = 0.13;
