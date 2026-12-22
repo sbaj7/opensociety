@@ -50,7 +50,7 @@
 
 body.welcoming main { visibility:hidden }
 #welcome {
-  color:#f8fbff; width:min(455px,calc(100vw - 28px)); height:auto;
+  color:#f8fbff; width:min(455px,calc(100vw - 28px)); height:fit-content;
   max-height:92dvh; overflow:auto; padding:clamp(20px,4vw,34px);
   margin:auto auto auto clamp(24px,6vw,125px);
   background:linear-gradient(140deg,#111b24f7,#0b1019ee);
