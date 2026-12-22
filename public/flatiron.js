@@ -1,4 +1,4 @@
-import { masonry, straight } from "./masonry.js?v=shop1";
+import { masonry, straight } from "./masonry.js?v=wu1";
 // The Flatiron Building (1902), lot 507159, modelled in metres.
 // Walls sit 1.2 m inside the surveyed roof outline, which is the cornice edge.
 // Bays, windows and oriels follow the original typical floor plan; storey

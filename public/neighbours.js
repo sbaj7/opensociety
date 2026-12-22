@@ -1,9 +1,10 @@
-import { flatiron, LOT } from "./flatiron.js?v=shop1";
-import { fifth200, LOT as TOYS } from "./fifth200.js?v=shop1";
-import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=shop1";
+import { flatiron, LOT } from "./flatiron.js?v=wu1";
+import { fifth200, LOT as TOYS } from "./fifth200.js?v=wu1";
+import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=wu1";
+import { fifth186, LOT as UNION } from "./fifth186.js?v=wu1";
 // Real buildings around the spawn block. A detailed model stands until a
 // shared edit rebuilds its lot; the others get their true material and tone.
-export const MODELS = [[LOT, flatiron], [TOYS, fifth200], [GREEN, madisonGreen]];
+export const MODELS = [[LOT, flatiron], [TOYS, fifth200], [GREEN, madisonGreen], [UNION, fifth186]];
 // Lot: [wall style in textures.js, tint], judged from street photographs.
 export const LOOKS = {
   407381: [0, "#a8503c"], // red brick, 5 Ave and 23 St

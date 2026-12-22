@@ -307,9 +307,11 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
     wall(f, a, b, y0, sill, mat, off, v0);
     let us = f.cuts(a, b);
     if (arch) us = Array.from({ length: 13 }, (_, i) => c - (Math.cos((i * Math.PI) / 12) * w) / 2);
+    // `arch` is true for a semicircle, or the rise of a flatter segment.
+    const radius = arch === true ? w / 2 : arch ? (w * w / 4 + arch * arch) / (2 * arch) : 0;
     const top = (u) =>
       arch
-        ? head - w / 2 + Math.sqrt(Math.max(0, (w * w) / 4 - (u - c) ** 2))
+        ? head - radius + Math.sqrt(Math.max(0, radius * radius - (u - c) ** 2))
         : head;
     const shop = row === 3,
       room = [w, head - sill, Math.floor(rand() * 997), Math.max(0, sill - (o.ground ?? y0))],
