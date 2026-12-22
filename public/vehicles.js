@@ -91,11 +91,18 @@ function car({ profile, width, glass, axles, r, nose, belt, lamp }) {
   return { paint, detail, brake };
 }
 function van() {
+  // Position the windshield 20 mm ahead of the sloping front panel.
+  const screen = (y) => 2.02 - (y - 1.3) * 0.67 / 1.02 + 0.02;
   const c = car({
     profile: [[-2.9, 0.42], [-2.92, 2.3], [-2.8, 2.45], [1.0, 2.45], [1.35, 2.32], [2.02, 1.3], [2.72, 1.1], [2.9, 0.85], [2.92, 0.45], [2.8, 0.3], [-2.8, 0.3]],
-    width: 2.02, glass: [0.55, 1.9, 1.36, 0.6, 1.34, 2.16, 2.03, 2.03],
+    width: 2.02, glass: [0.55, screen(1.36), 1.36, 0.6, screen(2.16), 2.16, 2.03, 2.03],
     axles: [-1.75, 1.95], r: 0.37, nose: 2.91, belt: 1.3, lamp: 0.86,
   });
+  c.detail.push([box(1.94, 0.055, 0.06, 0, 1.36, screen(1.36)), RUBBER]);
+  for (const x of [-0.45, 0.45]) {
+    c.detail.push([bar([x - 0.34, 1.40, screen(1.40) + 0.02],
+      [x + 0.34, 1.45, screen(1.45) + 0.02], 0.023), RUBBER]);
+  }
   // Cargo doors, recessed glazing and vertical rear light stacks.
   for (const sign of [-1, 1]) {
     const x = sign * 0.88;
