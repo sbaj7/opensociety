@@ -20,6 +20,8 @@ const $ = (id) => document.getElementById(id),
   r = new T.WebGLRenderer({ antialias: false }); // post.js multisamples
 r.domElement.id = "scene";
 document.body.append(r.domElement);
+if (new URLSearchParams(location.search).get("capture") === "1")
+  import("./clip.js").then(({ enableClips }) => enableClips(r.domElement));
 const picture = post(r, new URLSearchParams(location.search).has("cam"));
 onresize = () => {
   r.setSize(innerWidth, innerHeight);
