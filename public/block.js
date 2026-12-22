@@ -2,13 +2,13 @@ import { finishRoad } from "./road-surface.js?v=1";
 import { roadWear } from "./road-wear.js?v=row1";
 import * as T from "./three.module.min.js";
 import { markings } from "./markings.js?v=rain1";
-import { furniture } from "./plaza.js?v=park4";
+import { furniture } from "./plaza.js?v=park5";
 // The spawn block (5 Ave / Broadway, 22-25 St) from surveyed city geometry.
 // Data: runtime/block.mjs. Everything here is scenery, never shared state.
 export const CURB = 0.13;
 
 export async function block(scene, look, asphaltMap) {
-  const data = await (await fetch("/block.json?v=3")).json(),
+  const data = await (await fetch("/block.json?v=park5")).json(),
     [x0, z0, x1, z1] = data.region,
     group = new T.Group();
   scene.add(group);
@@ -16,17 +16,18 @@ export async function block(scene, look, asphaltMap) {
 
   // Rasterised sidewalks, 25 cm cells, so anything can ask for its height.
   const S = 4,
+    rasterTop = Math.min(z0,-264),
     canvas = document.createElement("canvas");
-  canvas.width = (x1 - x0) * S;
-  canvas.height = (z1 - z0) * S;
+  canvas.width = (Math.max(x1,280) - x0) * S;
+  canvas.height = (z1 - rasterTop) * S;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   for (const rings of [...data.walk, ...data.park]) {
     ctx.beginPath();
     for (const ring of rings)
       ring.forEach(([x, z], i) =>
         i
-          ? ctx.lineTo((x - x0) * S, (z - z0) * S)
-          : ctx.moveTo((x - x0) * S, (z - z0) * S),
+          ? ctx.lineTo((x - x0) * S, (z - rasterTop) * S)
+          : ctx.moveTo((x - x0) * S, (z - rasterTop) * S),
       );
     ctx.fill("evenodd");
   }
@@ -34,8 +35,8 @@ export async function block(scene, look, asphaltMap) {
     raised = new Uint8Array(canvas.width * canvas.height);
   for (let i = 0; i < raised.length; i++) raised[i] = pixels[i * 4 + 3] > 127;
   const elevation = (x, z) =>
-    contains(x, z) &&
-    raised[Math.floor((z - z0) * S) * canvas.width + Math.floor((x - x0) * S)]
+    x >= x0 && x < x0 + canvas.width / S && z >= rasterTop && z < z1 &&
+    raised[Math.floor((z - rasterTop) * S) * canvas.width + Math.floor((x - x0) * S)]
       ? CURB
       : 0;
 

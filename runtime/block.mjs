@@ -16,8 +16,8 @@ async function get(id, query, ext = "geojson") {
   return r.json();
 }
 // Sutherland-Hodgman against the region rectangle.
-function clip(ring) {
-  const [x0, z0, x1, z1] = REGION;
+function clip(ring, bounds=REGION) {
+  const [x0, z0, x1, z1] = bounds;
   for (const [axis, limit, sign] of [
     [0, x0, 1],
     [0, x1, -1],
@@ -67,13 +67,13 @@ function simplify(ring) {
   ];
 }
 const round = (r) => r.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]);
-async function layer(id) {
+async function layer(id, bounds) {
   const { features } = await get(id, `intersects(the_geom,'${poly}')`);
   return features.flatMap(({ geometry }) =>
     geometry.coordinates
       .map((rings) =>
         rings
-          .map((r) => round(simplify(clip(r.slice(0, -1).map(xy)))))
+          .map((r) => round(simplify(clip(r.slice(0, -1).map(xy),bounds))))
           .filter((r) => r.length > 2),
       )
       .filter((p) => p.length),
@@ -142,6 +142,19 @@ for (const [ring] of plaza) {
       .filter((r) => r.length > 2);
   }
 }
+// Keep the original road region, but follow the entire park to Madison Ave.
+const expanded=[-48,-300,330,64];
+const [fullPark,fullWalk]=await Promise.all([layer("y6ja-fw4f",expanded),layer("52n9-sdep",expanded)]);
+// Survey landmarks at the west tip of each polygon survive both clip extents.
+function extend(list,large,west){
+  const matches=([ring])=>Math.abs(Math.min(...ring.map(p=>p[0]))-west)<.015;
+  const index=list.findIndex(matches), found=large.filter(matches);
+  if(index<0||found.length!==1)throw Error("Check Madison Square geometry at "+west);
+  list[index]=found[0];
+}
+extend(park,fullPark,81.55);
+extend(walk,fullWalk,81.55);
+extend(walk,fullWalk,96.56);
 // A hole can never outgrow its outline; catches bad simplification.
 for (const [outer, ...holes] of [...road, ...walk, ...plaza, ...median, ...park])
   if (holes.reduce((s, h) => s + area(h), 0) > area(outer))

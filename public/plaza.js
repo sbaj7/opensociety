@@ -1,3 +1,4 @@
+import {parkTrees} from "./madison-grove.js";
 import {squareEdge} from "./square-edge.js?v=leaf2";
 import { mountPlazaPart } from "./plaza-live.js";
 import * as garden from "./plaza-garden.js";
@@ -319,6 +320,7 @@ export function furniture(group, data, elevation) {
     }
 
   squareEdge(group,add,floor);
+  group.add(grove(parkTrees(data.walk),{cards:310,size:.163,variants:4}));
   let balls;
   for (const [name, list] of Object.entries(lots)) {
     const m = new T.InstancedMesh(
