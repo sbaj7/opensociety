@@ -1,8 +1,8 @@
-import { flatiron, LOT } from "./flatiron.js?v=wu1";
-import { fifth200, LOT as TOYS } from "./fifth200.js?v=wu1";
-import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=wu1";
-import { fifth186, LOT as UNION } from "./fifth186.js?v=row1";
-import { fifth172, fifth174, fifth180, fifth182, fifth184, LOTS } from "./fifth-row.js?v=row1";
+import { flatiron, LOT } from "./flatiron.js?v=age1";
+import { fifth200, LOT as TOYS } from "./fifth200.js?v=age1";
+import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=age1";
+import { fifth186, LOT as UNION } from "./fifth186.js?v=age1";
+import { fifth172, fifth174, fifth180, fifth182, fifth184, LOTS } from "./fifth-row.js?v=age1";
 // Real buildings around the spawn block. A detailed model stands until a
 // shared edit rebuilds its lot; the others get their true material and tone.
 export const MODELS = [[LOT, flatiron], [TOYS, fifth200], [GREEN, madisonGreen], [UNION, fifth186],

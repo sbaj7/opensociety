@@ -1,3 +1,4 @@
+import { WALK_AGE, WALL_AGE } from "./weather.js?v=age1";
 import * as T from "./three.module.min.js";
 // Procedural surfaces at real scale. Facade tiles span 12 m (four 3 m bays)
 // by 14 m (four 3.5 m floors). Ground floors use a 4.6 m storefront band.
@@ -366,17 +367,18 @@ export function surfaces(renderer, asphaltMap) {
         shopGlow: { value: shop.glow },
       });
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying float vFacadeY;")
+        .replace("#include <common>", "#include <common>\nvarying float vFacadeY;\nvarying vec3 vAge;")
         .replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\nvFacadeY = (modelMatrix * vec4(transformed, 1.0)).y;",
+          "#include <begin_vertex>\nvAge = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvFacadeY = vAge.y;",
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "#include <common>",
           `#include <common>
 varying float vFacadeY;
-uniform sampler2D shopMap, shopOrm, shopGlow;`,
+varying vec3 vAge;
+uniform sampler2D shopMap, shopOrm, shopGlow;${WALL_AGE}`,
         )
         .replace(
           "#include <map_fragment>",
@@ -385,7 +387,7 @@ vec2 sUv = vec2(vMapUv.x, vFacadeY / ${SHOP.toFixed(2)});
 vec2 fUv = vec2(vMapUv.x, (vFacadeY - ${SHOP.toFixed(2)}) / ${FLOOR.toFixed(1)});
 diffuseColor *= shop ? texture2D(shopMap, sUv) : texture2D(map, fUv);
 float shade = mix(0.55, 1.0, smoothstep(0.0, 9.0, vFacadeY));
-diffuseColor.rgb *= shade;`,
+diffuseColor.rgb = ageWall(diffuseColor.rgb * shade, vAge, .8);`,
         )
         .replace(
           "#include <roughnessmap_fragment>",
@@ -425,10 +427,10 @@ float roughnessFactor = roughness * ormTex.g;`,
           "#include <begin_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;",
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;")
+        .replace("#include <common>", `#include <common>\nvarying vec2 vWXZ;${WALK_AGE}`)
         .replace(
           "#include <map_fragment>",
-          "diffuseColor *= texture2D(map, vWXZ / 6.096);",
+          "vec2 slab = slabs(vWXZ);\ndiffuseColor *= texture2D(map, slab / 6.096);\ndiffuseColor.rgb = ageWalk(diffuseColor.rgb, slab);",
         );
     };
     m.customProgramCacheKey = () => "ground";

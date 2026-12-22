@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import { masonry, straight } from "./masonry.js?v=wu1";
+import { masonry, straight } from "./masonry.js?v=age1";
 // 200 Fifth Avenue (1909), lot 245862: survey outline and height, with bays,
 // piers, entrance arch and storey treatment read from street photographs.
 export const LOT = 245862;
@@ -139,10 +139,11 @@ export function fifth200(renderer) {
       wall(f, u, u + w, CROWN, ROOF, "leaf");
     }
     if (!street) return;
-    // Quoins mark each corner of the shaft.
+    // Quoins mark each corner of the shaft, clear of the first window.
+    const room = w / 2 - pitch / 2 - pane / 2 - 0.16;
     for (let y = FOURTH + 0.4, k = 0; y < SHAFT - 0.4; y += 0.62, k++)
       for (const at of [0, 1]) {
-        const q = k % 2 ? 1.05 : 0.7;
+        const q = Math.min(k % 2 ? 1.05 : 0.7, room * (k % 2 ? 1 : 0.68));
         stamp("block", f, at ? f.len - q / 2 : q / 2, 0.02, y, q, 0.5, 0.14);
       }
     for (let u = 0.4; u < f.len; u += 0.85) {

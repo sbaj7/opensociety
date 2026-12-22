@@ -1,3 +1,4 @@
+import { weathered } from "./weather.js?v=age1";
 import * as T from "./three.module.min.js";
 import { shopClock, shopGlass } from "./shopfront.js?v=shop1";
 // Shared kit for modelling real masonry buildings in metres: painted relief
@@ -250,6 +251,7 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
     roof: new T.MeshStandardMaterial({ color: 0x9a938a, roughness: 0.95 }),
     granite: new T.MeshStandardMaterial({ color: 0x8f8780, roughness: 0.42 }),
   };
+  for (const name of ["shaft", "base", "leaf", "plain"]) weathered(mats[name]);
   // Texture tiles in metres, [across, up].
   const TILE = {
     shaft: brick ? [1.6, 1.6] : [4, floor],
