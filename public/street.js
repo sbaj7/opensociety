@@ -1,6 +1,6 @@
 import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
-import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=glide1";
+import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=react1";
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd } from "./people.js?v=stance1";
 import * as T from "./three.module.min.js";
@@ -182,7 +182,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     if (distance < 90)
       people.add(X, home.elevation(X, Z), Z, heading, i, s, distance, vehicles.walkers.pose);
   }
-  return (pos, build) => {
+  return (pos, build, drivers = []) => {
     trackSun(pos);
     sky.position.copy(pos);
     people.begin();
@@ -227,8 +227,8 @@ export function streets(scene, roads, sun, renderer, car, home) {
       home.signals(time);
       drive(time, (x, z, angle, { kind, tint }, braking) => {
         const d = Math.hypot(x - pos.x, z - pos.z);
-        if (d > 4.5 && d < 230) vehicle(kind, x, z, angle, tint, braking);
-      });
+        if (d < 230) vehicle(kind, x, z, angle, tint, braking);
+      }, drivers);
       PARKED.forEach(([x, z, dx, dz], i) =>
         vehicle(MIX[(i * 5 + 1) % 8], x, z, Math.atan2(dx, dz), i * 5 + 2),
       );

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CYCLE, LANES, oneWay, route, signal, solve } from "../public/signals.js";
+import { CYCLE, LANES, oneWay, route, signal, solve, traffic } from "../public/signals.js";
 
 test("spawn block traffic queues safely and obeys its signals", () => {
   for (let t = 0; t < CYCLE; t += 0.25)
@@ -94,4 +94,37 @@ test("5 Ave traffic obeys the arrow board and clears the street work", async () 
   // Cars still fit beside the Broadway lane.
   for (const [x, z] of samples[0])
     if (z > -200 && z < -140) assert.ok(nearest(samples[1], x, z) > 2.5, `squeezed at ${x}, ${z}`);
+});
+
+test("traffic keeps to the shared schedule until a driver blocks the lane", () => {
+  const free = traffic(), held = traffic(), spots = (run, t, drivers) => {
+    const out = [];
+    run(t, (x, z, angle, car, braking) => out.push({ x, z, angle, car, braking }), drivers);
+    return out;
+  };
+  const lane = route(LANES[1].line),
+    [x, z, angle] = lane.driveAt(60),
+    // Players face the other way at heading 0.
+    parked = { x, z, heading: angle + Math.PI, speed: 0 },
+    spawn = { x: 94, z: -169, heading: 2.68, speed: 0 },
+    on = (o) => Math.hypot(o.x - lane.driveAt(lane.project([o.x, o.z]))[0], o.z - lane.driveAt(lane.project([o.x, o.z]))[1]) < 0.05;
+  const same = (a, b) => a.length === b.length && a.every((p, i) => Math.hypot(p.x - b[i].x, p.z - b[i].z) < 0.05);
+  const dt = 1 / 30;
+  let t = 1e6, queue = 0, before = new Map();
+  // A car waiting at the start is beside the detour, not in it.
+  for (let i = 0; i < 64 * 30; i++, t += dt)
+    assert.ok(same(spots(free, t), spots(held, t, [spawn])), `spawn delays traffic at ${t}`);
+  for (let i = 0; i < 100 * 30; i++, t += dt) {
+    spots(free, t);
+    const cars = spots(held, t, [parked]);
+    for (const c of cars) {
+      if (!on(c)) continue;
+      const s = lane.project([c.x, c.z]);
+      if (i > 0) assert.ok(s < 57.8 - c.car.len / 2 || s > 60, `drives into the player at ${s}`);
+    }
+    queue = cars.filter((c) => on(c) && lane.project([c.x, c.z]) < 60).length;
+  }
+  assert.ok(queue >= 3, `only ${queue} queued`);
+  for (let i = 0; i < 64 * 6 * 30; i++, t += dt) { spots(free, t); spots(held, t); }
+  assert.ok(same(spots(free, t), spots(held, t)), "traffic never recovers");
 });

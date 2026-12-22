@@ -42,7 +42,7 @@ const W23 = [[-236.9, -213], [35.7, -61.8], [53.4, -52.2], [73.7, -40.6], [141.8
 // `enter` the seconds of each cycle at which a vehicle joins the lane.
 export const LANES = [
   { group: "avenue", // 5 Ave, merging left past the street work north of 24 St
-    line: [[149.9, -274.6], [111.8, -203.9], [105.9, -193.3], [93.7, -164], [83.9, -146.8], [69.4, -126.9], [43.7, -80.7], [31.3, -48.7], [0.3, 7], [-7.9, 19.1], [-32.8, 62.7], [-43, 80.6]],
+    line: [[149.9, -274.6], [111.8, -203.9], [105.9, -193.3], [99.1, -173.6], [83.9, -146.8], [69.4, -126.9], [43.7, -80.7], [31.3, -48.7], [0.3, 7], [-7.9, 19.1], [-32.8, 62.7], [-43, 80.6]],
     stops: [[119, -217], [77.3, -147.6], [54.7, -106.2], [39.5, -77.4], [-3.5, 1.5]],
     enter: [2, 8, 15, 21, 40, 50] },
   { group: "avenue", // 5 Ave, far lane
@@ -173,8 +173,6 @@ export function solve(lane, id) {
       const lead = live[i - 1],
         nose = car.s + car.len / 2;
       let v = Math.min(TOP, car.v + PULL * STEP);
-      const safe = (gap, u) =>
-        Math.max(0, -BRAKE * 0.5 + Math.sqrt(BRAKE * BRAKE * 0.25 + u * u + 2 * BRAKE * Math.max(0, gap)));
       if (lead) v = Math.min(v, safe(lead.s - lead.len / 2 - nose - 1.8, lead.v));
       // Slow before turning and hold that speed until the bend ends.
       for (const { start, end, limit2 } of road.bends) {
@@ -214,25 +212,100 @@ export function distanceAt(path, i, f) {
   return a + f * (start + f * (3 * d - 2 * start - end + f * (start + end - 2 * d)));
 }
 
+// How far `u` m/s may close on a gap and still stop without harsh braking.
+const safe = (gap, u) =>
+  Math.max(0, -BRAKE * 0.5 + Math.sqrt(BRAKE * BRAKE * 0.25 + u * u + 2 * BRAKE * Math.max(0, gap)));
+// Drivers in the lane: the stretch of road each occupies and its speed along it.
+function obstacles(road, drivers) {
+  const found = [];
+  for (const { x, z, heading, speed = 0 } of drivers) {
+    const s = road.project([x, z]),
+      [u, v, angle] = road.driveAt(s),
+      // Players face -z at heading 0; lanes face +z.
+      along = -Math.cos(heading - angle),
+      c = Math.abs(along),
+      n = Math.sqrt(Math.max(0, 1 - c * c));
+    if (Math.hypot(u - x, v - z) > 1.85 + n * 1.4) continue;
+    found.push({ s, back: s - 2.3 * c - 0.95 * n, v: Math.max(0, speed * along) });
+  }
+  return found;
+}
+// Every client replays the same schedule, so an empty street needs no traffic
+// messages. Someone in the way holds cars back; they queue, then make up time
+// until they are on schedule again.
 export function traffic() {
-  const lanes = LANES.map(solve);
-  // Calls draw(x, z, angle, car, braking, fade) for every vehicle at time t.
-  return (t, draw) => {
-    for (const { road, cars } of lanes)
+  const lanes = LANES.map((lane, id) => ({ ...solve(lane, id), live: [] })),
+    rate = 1 / (STEP * EVERY);
+  let last = -Infinity;
+  const planned = (car, age) => {
+    const i = Math.floor(age * rate),
+      a = car.path[i],
+      b = car.path[i + 1] ?? a;
+    return a === undefined ? Infinity : a + (b - a) * (age * rate - i);
+  };
+  // Calls draw(x, z, angle, car, braking) for every vehicle at time t.
+  return (t, draw, drivers = []) => {
+    let dt = t - last;
+    const restart = !(dt >= 0 && dt < 1);
+    if (restart) dt = 0;
+    last = t;
+    for (const lane of lanes) {
+      const { road, lines, cars } = lane;
+      if (restart) lane.live = [];
+      const joining = [];
       for (const car of cars) {
-        const rate = 1 / (STEP * EVERY),
-          life = (car.path.length - 1) / rate;
-        for (let age = (((t - car.t0) % CYCLE) + CYCLE) % CYCLE; age < life; age += CYCLE) {
-          const i = Math.floor(age * rate),
-            f = age * rate - i,
-            a = car.path[i],
-            b = car.path[i + 1] ?? a,
-            s = distanceAt(car.path, i, f),
-            [x, z, heading] = road.driveAt(s),
-            c = car.path[i + 2] ?? b;
-          draw(x, z, heading, car, b - a < 0.02 || c - b < b - a - 0.04);
-        }
+        const life = (car.path.length - 1) / rate,
+          from = restart ? t - life : t - dt;
+        for (let start = car.t0 + CYCLE * Math.floor((t - car.t0) / CYCLE); start > from; start -= CYCLE)
+          joining.push({ car, start, s: planned(car, t - start), v: 0, late: false });
       }
+      joining.sort((a, b) => a.start - b.start);
+      for (const one of joining) {
+        const lead = lane.live.at(-1);
+        // A lane backed up to its entrance takes nobody else.
+        if (restart || !lead || lead.s - lead.car.len / 2 > one.s + one.car.len / 2 + 2)
+          lane.live.push(one);
+      }
+      const blocks = drivers.length ? obstacles(road, drivers) : [];
+      lane.live.forEach((one, i) => {
+        const { car } = one,
+          nose = one.s + car.len / 2,
+          plan = planned(car, t - one.start),
+          was = one.v;
+        if (dt > 0) {
+          const due = (plan - one.s) / dt;
+          let v = one.late ? Math.min(due, was + PULL * dt, TOP * 1.2) : due;
+          const lead = lane.live[i - 1];
+          if (lead && (one.late || lead.late))
+            v = Math.min(v, safe(lead.s - lead.car.len / 2 - nose - 1.8, lead.v));
+          for (const b of blocks)
+            if (b.s > one.s) v = Math.min(v, safe(b.back - nose - 1.5, b.v));
+          if (one.late) {
+            for (const { start, end, limit2 } of road.bends)
+              if (one.s < end)
+                v = Math.min(v, Math.sqrt(limit2 + 2 * BRAKE * Math.max(0, start - one.s - was * dt)));
+            for (const [stop, group] of lines) {
+              const gap = stop - nose,
+                light = signal(group, t);
+              if (gap < -0.2 || light === "green" || (light === "amber" && gap < (was * was) / 2 / BRAKE)) continue;
+              v = Math.min(v, safe(gap - 0.4, 0));
+            }
+          }
+          one.v = Math.max(0, v);
+          one.s = Math.min(plan, one.s + one.v * dt);
+          one.late = plan - one.s > 0.02;
+        }
+        const soon = planned(car, t - one.start + 0.25),
+          braking = one.late
+            ? one.v < 0.1 || one.v < was - 0.4 * dt
+            : soon - one.s < 0.02 || planned(car, t - one.start + 0.5) - soon < soon - one.s - 0.04;
+        if (one.s < road.length) {
+          const [x, z, heading] = road.driveAt(one.s);
+          draw(x, z, heading, car, braking);
+        }
+      });
+      lane.live = lane.live.filter((one) => one.s < road.length);
+    }
   };
 }
 
