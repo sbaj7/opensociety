@@ -21,28 +21,31 @@ test("braking traffic is visibly brighter from a following driver's eye height",
       scene.updateMatrixWorld();
       // Raycaster caches bounds even for empty instance pools.
       scene.children.forEach((m) => m.computeBoundingSphere());
-      return [-0.62, 0.62].map((x) => {
-        const eye = new T.Vector3(0, 1.3, -15);
-        const direction = new T.Vector3(x, height, -2.336).sub(eye).normalize();
-        const hit = new T.Raycaster(eye, direction).intersectObjects(
-          scene.children,
-        )[0];
-        const mesh = hit.object;
-        assert.ok(mesh.material.isMeshBasicMaterial);
-        const c = mesh.material.color.clone();
-        if (mesh.material.vertexColors)
-          c.fromBufferAttribute(mesh.geometry.attributes.color, hit.face.a);
-        // Clamp the stop lamp's HDR output to the display's linear range.
-        return (
-          0.2126 * Math.min(1, c.r) +
-          0.7152 * Math.min(1, c.g) +
-          0.0722 * Math.min(1, c.b)
-        );
-      });
+      const center = suv ? [0, 1.637, -1.99] : [0, 1.06, -1.6];
+      return [[-0.62, height, -2.336], [0.62, height, -2.336], center].map(
+        ([x, y, z]) => {
+          const eye = new T.Vector3(0, 1.3, -15);
+          const direction = new T.Vector3(x, y, z).sub(eye).normalize();
+          const hit = new T.Raycaster(eye, direction).intersectObjects(
+            scene.children,
+          )[0];
+          const mesh = hit.object;
+          assert.ok(mesh.material.isMeshBasicMaterial);
+          const c = mesh.material.color.clone();
+          if (mesh.material.vertexColors)
+            c.fromBufferAttribute(mesh.geometry.attributes.color, hit.face.a);
+          // Clamp the stop lamp's HDR output to the display's linear range.
+          return (
+            0.2126 * Math.min(1, c.r) +
+            0.7152 * Math.min(1, c.g) +
+            0.0722 * Math.min(1, c.b)
+          );
+        },
+      );
     }
     const off = sample(false),
       on = sample(true);
-    for (let i = 0; i < 2; i++) assert.ok(on[i] > off[i] * 4);
+    for (let i = 0; i < 3; i++) assert.ok(on[i] > off[i] * 4);
     assert.deepEqual(sample(false), off);
   }
 });

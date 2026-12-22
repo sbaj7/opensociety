@@ -141,7 +141,10 @@ function bus() {
 }
 const KINDS = { van: [van(), 48], bus: [bus(), 16] };
 // Lamp clusters of the cars in fleet.js.
-const LAMPS = { car: [0.62, 0.72], suv: [0.62, 0.9] };
+const LAMPS = {
+  car: [0.72, box(0.33, 0.039, 0.01, 0, 1.06, -1.614)],
+  suv: [0.9, box(0.41, 0.036, 0.01, 0, 1.637, -1.994)],
+};
 const WHITE = 0xe9ebec, VAN = [0xe6e6e2, 0xe6e6e2, 0x2e3a4d, 0xb9bcbd];
 
 export function heavy(scene) {
@@ -161,8 +164,11 @@ export function heavy(scene) {
       mesh(parts.paint, new T.MeshStandardMaterial({ roughness: 0.34, metalness: 0.2 }), max),
       mesh(parts.detail, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 }), max),
     ];
-  for (const [kind, [x, y]] of Object.entries(LAMPS))
-    pools[kind] = [mesh([-1, 1].map((s) => [box(0.42, 0.12, 0.03, s * x, y, -2.33)]), glow, 160)];
+  for (const [kind, [y, center]] of Object.entries(LAMPS)) {
+    const lamps = [-1, 1].map((s) => [box(0.42, 0.12, 0.03, s * 0.62, y, -2.33)]);
+    lamps.push([center]);
+    pools[kind] = [mesh(lamps, glow, 160)];
+  }
   return {
     begin() {
       for (const p of Object.values(pools)) for (const m of p) m.count = 0;

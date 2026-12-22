@@ -88,6 +88,15 @@ function vehicle(suv, taxi) {
     [0.26, 0.726, roof - 0.088, roof],
     [0.44, 0.68, roof - 0.16, roof - 0.116],
   ]);
+  // High stop light on the hatch lip or at the foot of the back glass.
+  // The glowing insert is instanced only under braking in vehicles.js.
+  if (suv) {
+    strip(paint, white, 0, 1.66, -1.826, 1.34, 0.085, 0.30);
+    strip(lights, 0x710c18, 0, 1.637, -1.98, 0.43, 0.046, 0.014);
+  } else {
+    strip(trim, ink, 0, 1.046, -1.535, 0.39, 0.084, 0.12);
+    strip(lights, 0x710c18, 0, 1.06, -1.60, 0.35, 0.05, 0.014);
+  }
   strip(trim, ink, 0, 0.275, 0, 1.77, 0.15, 4.47);
   strip(trim, ink, 0, 0.465, 2.274, 1.14, 0.24, 0.045);
   strip(trim, metal, 0, 0.592, 2.299, 1.13, 0.023, 0.025);
