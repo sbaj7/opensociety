@@ -56,7 +56,7 @@ function lettering(small,menu) {
     g.fillText(text,x,y);
   }
   if(menu) {
-    label(small?"CAFFÈ":"COFFEE",256,96,56);
+    label(small?"CAFFÈ":"ESPRESSO",256,96,56);
     const items=small?["Espresso","Americano","Cappuccino","Affogato","Cornetto","Biscotti"]:["Drip coffee","Cold brew","Flat white","Mocha","Bagel","Croissant"];
     items.forEach((text,i)=>{
       const y=168+76*i+(i>3?95:0);
@@ -64,8 +64,13 @@ function lettering(small,menu) {
       label((small?[3,4,5,7,4,3]:[3,5,5,6,4,5])[i]+".00",470,y,35,"right","#eec076");
     });
     label("BAKERY",256,488,45);
-  } else label(small?"EATALY   •   CAFFÈ":"F L A T I R O N     P L A T E",512,89,small?75:56);
-  mat.color.setScalar(1.45);
+  } else if (small) {
+    label("EATALY   •   CAFFÈ",512,89,75);
+  } else {
+    label("FLATIRON PLATE",512,77,74);
+    label("B R O A D W A Y    /    2 3 R D   S T",512,107,21,"center","#deb170");
+  }
+  mat.color.setScalar(menu?.88:1.04);
   mat.map=new T.CanvasTexture(canvas);
   mat.map.colorSpace=T.SRGBColorSpace;
   mat.map.anisotropy=4;
@@ -119,24 +124,43 @@ export function plazaKiosks(floor) {
     put(0,1,front-.28,2*hatch+.24,.075,1.25,0x918776);
     put(0,.946,front+.32,2*hatch+.24,.065,.068,oak);
     put(0,2.17,front+.32,2*hatch+.34,.073,.86,steel,0,.12);
-    put(0,2.11,front+.3,2*hatch,.022,.05,0xffd793,3);
+    put(0,2.11,front+.3,2*hatch,.022,.05,0xb9925c,3);
     put(0,1.51,front-1.31,2*hatch,1.25,.09,0x9e5c31);
-    for(let i=0;i<12;i++)put((i-5.5)*hatch/6,1.51,front-1.253,hatch/6-.012,1.23,.03,i%2?0xd28a4e:0xc28049,3);
+    for(let i=0;i<12;i++)put((i-5.5)*hatch/6,1.51,front-1.253,hatch/6-.012,1.23,.03,i%2?0x85512e:0x734222,3);
     sign(false,0,h-.25,front+.084,2*hatch+.3,small?.27:.365);
     sign(true,hatch+(w/2-hatch)*.5,1.55,front+.12,small?.68:.93,small?1.02:1.395);
     // Bulbs along the drip edge and a freestanding chalkboard beside the hatch.
     for(let j=0;j<9;j++){
       const u=(j-4)*hatch*.24;
       put(u,2.074,front+.64,.026,.065,.026,steel,2);
-      put(u,2.02,front+.64,.044,.058,.044,0xffc572,3);
+      put(u,2.02,front+.64,.044,.058,.044,0xedac54,3);
     }
     if(!small){
-      const u=-hatch-.65;
+      const u=hatch+.74;
       for(const side of [-1,1]) for(const dir of [-1,1])
         put(u+side*.31,.51,front+.49+dir*.105,.044,1.04,.048,oak,0,-dir*.2);
       put(u,.59,front+.6,.6,.81,.044,0x202226,0,-.2);
       const board=new T.Mesh(new T.PlaneGeometry(.54,.77),lettering(false,true));
       board.name="Chalkboard";
+      if (typeof document !== "undefined") {
+        const g = board.material.map.image.getContext("2d");
+        g.fillStyle="#172525";
+        g.fillRect(0,0,512,768);
+        g.textAlign="center";
+        g.fillStyle="#f1ddaa";
+        g.font="italic bold 74px Georgia";
+        g.fillText("Iced",256,119);
+        g.fillText("Coffee",256,206);
+        g.strokeStyle="#fff4d2";
+        g.lineWidth=9;
+        g.beginPath();
+        g.moveTo(168,312); g.lineTo(193,541); g.lineTo(319,541); g.lineTo(344,312);
+        g.closePath();g.stroke();
+        g.strokeRect(156,286,200,24);
+        g.beginPath();g.moveTo(289,284);g.lineTo(314,235);g.stroke();
+        g.font="bold 68px Georgia";g.fillText("$5",256,670);
+        board.material.map.needsUpdate=true;
+      }
       board.rotation.x=-.2;
       board.position.set(u,.59,front+.628);
       stand.add(board);
