@@ -7,6 +7,7 @@ import { measure } from "./street-level.js?v=town1";
 import { shopClock } from "./shopfront.js?v=town1";
 import { surfaces } from "./textures.js?v=town1";
 import { block } from "./block.js?v=leaf1";
+import { landmarks } from "./landmarks.js?v=swarm1";
 import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
@@ -140,6 +141,10 @@ function removeLot(l) {
   l.m.geometry.dispose();
 }
 for (const l of lots) addLot(l, true);
+const places = landmarks({
+  scene, renderer: r, models, version: "swarm1",
+  refresh: (id) => byId.has(id) && landmark(byId.get(id)),
+});
 const stream = streamTiles({
     world,
     lots,
@@ -372,6 +377,7 @@ function frame() {
   const travel = yaw - (body?.slip ?? 0);
   const speed = build || fixed ? 0 : v;
   stream(target.x, target.z, -Math.sin(travel) * speed, -Math.cos(travel) * speed);
+  places(cam.position, performance.now() / 1000);
   const drivers = [...session.peers.values()].map((p) => p.target);
   if (body) drivers.push(body);
   ambience(target, build, drivers.filter((d) => !d.hidden));
