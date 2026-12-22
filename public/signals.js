@@ -122,12 +122,24 @@ export function route(line) {
     const [dx, dz] = segments[i], d = s - at[i];
     return [line[i][0] + d * dx, line[i][1] + d * dz, Math.atan2(dx, dz)];
   };
-  return { length: at.at(-1), point, project, driveAt };
+  // Tangent rotation per metre peaks halfway around each quadratic bend.
+  // Store its speed cap once, outside the per-vehicle simulation loop.
+  const bends = [];
+  for (let i = 1; i < line.length - 1; i++) {
+    const [ax, az] = segments[i - 1], [bx, bz] = segments[i];
+    const rate = Math.abs(ax * bz - az * bx) /
+      (spans[i] * Math.max(1e-6, 1 + ax * bx + az * bz));
+    if (rate * TOP * TOP > LATERAL) {
+      bends.push({ start: at[i] - spans[i], end: at[i] + spans[i], limit2: LATERAL / rate });
+    }
+  }
+  return { length: at.at(-1), point, project, driveAt, bends };
 }
 
 const STEP = 0.125,
   EVERY = 2, // keep one sample per quarter second
   TOP = 8.5, // 19 mph
+  LATERAL = 2.2, // comfortable lateral acceleration in m/s²
   PULL = 1.7,
   BRAKE = 2.6;
 const KINDS = [["taxi", 4.9], ["sedan", 4.7], ["suv", 4.9], ["taxi", 4.9], ["van", 5.9], ["sedan", 4.7]];
@@ -164,6 +176,12 @@ export function solve(lane, id) {
       const safe = (gap, u) =>
         Math.max(0, -BRAKE * 0.5 + Math.sqrt(BRAKE * BRAKE * 0.25 + u * u + 2 * BRAKE * Math.max(0, gap)));
       if (lead) v = Math.min(v, safe(lead.s - lead.len / 2 - nose - 1.8, lead.v));
+      // Slow before turning and hold that speed until the bend ends.
+      for (const { start, end, limit2 } of road.bends) {
+        if (car.s >= end) continue;
+        const gap = Math.max(0, start - car.s - car.v * STEP);
+        v = Math.min(v, Math.sqrt(limit2 + 2 * BRAKE * gap));
+      }
       for (const [stop, group] of lines) {
         const gap = stop - nose;
         if (gap < -0.2 || signal(group, t) === "green") continue;

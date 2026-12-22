@@ -57,3 +57,24 @@ test("traffic follows the lane through bends without sliding sideways", () => {
     }
   }
 });
+
+test("traffic slows before tight turns and regains speed on the straight", () => {
+  let tightTurns = 0;
+  for (const [id, lane] of LANES.entries()) {
+    const { road, cars } = solve(lane, id);
+    if (!road.bends.length) continue;
+    for (const { path } of cars) {
+      let accelerated = false;
+      for (let i = 1; i < path.length; i++) {
+        const speed = (path[i] - path[i - 1]) * 4;
+        const yaw = road.driveAt(path[i])[2] - road.driveAt(path[i - 1])[2];
+        const rate = Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 4;
+        assert.ok(Math.abs(rate * speed) < 2.23, "excess lateral acceleration");
+        if (path[i] > road.bends.at(-1).end && speed > 8) accelerated = true;
+      }
+      assert.ok(accelerated);
+      tightTurns++;
+    }
+  }
+  assert.ok(tightTurns > 0);
+});
