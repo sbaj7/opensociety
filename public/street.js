@@ -2,6 +2,7 @@ import { shadowTracker } from "./shadow-grid.js";
 import { heavy } from "./vehicles.js?v=b5";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=b5";
 import { vehicles, liveFleet, onVehicleChange, registerWalker } from "./vehicle-live.js?v=3";
+import { crowd } from "./people.js?v=b10";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -82,8 +83,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     };
   }
   registerWalker();
-  const moving = pool(new T.CylinderGeometry(0.5, 0.47, 1, 8), 14 * 220),
-    heads = pool(new T.SphereGeometry(0.5, 8, 6), 440),
+  const people = crowd(scene),
     props = pool(new T.BoxGeometry(), 8000),
     leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
   const cars = liveFleet(scene);
@@ -172,14 +172,14 @@ export function streets(scene, roads, sun, renderer, car, home) {
       cars.add(x, 0, z, angle, kind === "taxi" ? 0xf2a90f : BODY[tint % 8], type);
   }
   function person(X, Z, heading, i, s, pos) {
-    if (Math.hypot(X - pos.x, Z - pos.z) > 90) return;
-    if (heads.m.count >= 440) return;
-    vehicles.walkers.walk(moving, heads, X, home.elevation(X,Z), Z, heading, i, s);
+    const distance = Math.hypot(X - pos.x, Z - pos.z);
+    if (distance < 90)
+      people.add(X, home.elevation(X, Z), Z, heading, i, s, distance, vehicles.walkers.pose);
   }
   return (pos, build) => {
     trackSun(pos);
     sky.position.copy(pos);
-    moving.m.count = heads.m.count = 0;
+    people.begin();
     cars.reset();
     trucks.begin();
     const time = Date.now() * 0.001;
@@ -241,7 +241,6 @@ export function streets(scene, roads, sun, renderer, car, home) {
     }
     trucks.finish();
     cars.finish();
-    moving.finish();
-    heads.finish();
+    people.finish();
   };
 }
