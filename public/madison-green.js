@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import { masonry, straight } from "./masonry.js?v=b9";
+import { masonry, straight } from "./masonry.js?v=shop1";
 // Madison Green (1982), lot 367791. The survey traces its balconies, so the
 // tower is that outline without them and every stack hangs where it was
 // surveyed. Bays, spandrels and railings follow street photographs.

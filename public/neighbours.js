@@ -1,6 +1,6 @@
-import { flatiron, LOT } from "./flatiron.js?v=b9";
-import { fifth200, LOT as TOYS } from "./fifth200.js?v=b9";
-import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=b9";
+import { flatiron, LOT } from "./flatiron.js?v=shop1";
+import { fifth200, LOT as TOYS } from "./fifth200.js?v=shop1";
+import { madisonGreen, LOT as GREEN } from "./madison-green.js?v=shop1";
 // Real buildings around the spawn block. A detailed model stands until a
 // shared edit rebuilds its lot; the others get their true material and tone.
 export const MODELS = [[LOT, flatiron], [TOYS, fifth200], [GREEN, madisonGreen]];

@@ -1,4 +1,5 @@
 import * as T from "./three.module.min.js";
+import { shopClock, shopGlass } from "./shopfront.js?v=shop1";
 // Shared kit for modelling real masonry buildings in metres: painted relief
 // textures, a window atlas, walls with truly recessed openings, and ornament.
 const rand = (
@@ -240,6 +241,7 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
       metalness: 0.15,
       envMapIntensity: 0.9,
     }),
+    shop: shopGlass(),
     metal: new T.MeshStandardMaterial({
       color: 0x23272a,
       roughness: 0.5,
@@ -258,11 +260,15 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
     roof: [1, 1],
   };
   const buffers = {};
-  function put(mat, corners, uvs) {
-    const b = (buffers[mat] ??= { pos: [], uv: [] });
+  function put(mat, corners, uvs, room, along) {
+    const b = (buffers[mat] ??= { pos: [], uv: [], room: [], along: [] });
     for (const i of [0, 1, 2, 0, 2, 3]) {
       b.pos.push(...corners[i]);
       b.uv.push(...uvs[i]);
+      if (room) {
+        b.room.push(...room);
+        b.along.push(...along);
+      }
     }
   }
 
@@ -305,7 +311,9 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
       arch
         ? head - w / 2 + Math.sqrt(Math.max(0, (w * w) / 4 - (u - c) ** 2))
         : head;
-    const cell = Math.floor(rand() * VARIANTS),
+    const shop = row === 3,
+      room = [w, head - sill, Math.floor(rand() * 997), Math.max(0, sill - (o.ground ?? y0))],
+      cell = Math.floor(rand() * VARIANTS),
       gu = (u) => (cell + 0.02 + (0.96 * (b - u)) / w) / VARIANTS,
       gv = (y) => (3 - row + (y - sill) / (head - sill)) / 4;
     const s = mat === "base" || mat === "metal" ? mat : "plain";
@@ -327,21 +335,23 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
       const flat = [[0, 0], [0, 0.1], [0.1, 0.1], [0.1, 0]];
       put(s, [P(f, p, off - deep, hp), P(f, p, off, hp), P(f, q, off, hq), P(f, q, off - deep, hq)], flat);
       put(s, [P(f, p, off, sill), P(f, p, off - deep, sill), P(f, q, off - deep, sill), P(f, q, off, sill)], flat);
-      put(
-        "glass",
-        [
-          P(f, p, off - deep, sill),
-          P(f, p, off - deep, hp),
-          P(f, q, off - deep, hq),
-          P(f, q, off - deep, sill),
-        ],
-        [
+      const pane = [
+        P(f, p, off - deep, sill),
+        P(f, p, off - deep, hp),
+        P(f, q, off - deep, hq),
+        P(f, q, off - deep, sill),
+      ];
+      if (shop) {
+        const reach = Math.hypot(pane[3][0] - pane[0][0], pane[3][2] - pane[0][2]);
+        put("shop", pane, [[p - a, 0], [p - a, hp - sill], [q - a, hq - sill], [q - a, 0]], room,
+          [(pane[3][0] - pane[0][0]) / reach, (pane[3][2] - pane[0][2]) / reach]);
+      } else
+        put("glass", pane, [
           [gu(p), gv(sill)],
           [gu(p), gv(hp)],
           [gu(q), gv(hq)],
           [gu(q), gv(sill)],
-        ],
-      );
+        ]);
     }
     const flat = [[0, 0], [0, 0.4], [0.1, 0.4], [0.1, 0]],
       ha = top(a),
@@ -376,12 +386,17 @@ export function masonry(renderer, { floor = 3.86, brick = false, ...tones } = {}
   }
   // Bakes everything placed so far into a handful of draw calls.
   function finish() {
-    for (const [name, { pos, uv }] of Object.entries(buffers)) {
+    for (const [name, { pos, uv, room, along }] of Object.entries(buffers)) {
       const g = new T.BufferGeometry();
       g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
       g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      if (room.length) {
+        g.setAttribute("room", new T.Float32BufferAttribute(room, 4));
+        g.setAttribute("along", new T.Float32BufferAttribute(along, 2));
+      }
       g.computeVertexNormals();
       const m = new T.Mesh(g, mats[name]);
+      if (name === "shop") m.onBeforeRender = shopClock;
       m.castShadow = m.receiveShadow = true;
       group.add(m);
     }
