@@ -1,3 +1,4 @@
+import { shadowTracker } from "./shadow-grid.js";
 import { heavy } from "./vehicles.js?v=b5";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=b5";
 import { vehicles, liveFleet, onVehicleChange, registerWalker } from "./vehicle-live.js?v=3";
@@ -22,6 +23,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
   scene.add(sun.target);
   // Keep the visible sun, reflected highlights and cast shadows on one bearing.
   const sunOffset = new T.Vector3(-140, 106, 120);
+  const trackSun = shadowTracker(sun, sunOffset);
   const sky = new T.Mesh(
     new T.SphereGeometry(1800, 40, 24),
     new T.ShaderMaterial({
@@ -175,8 +177,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     vehicles.walkers.walk(moving, heads, X, home.elevation(X,Z), Z, heading, i, s);
   }
   return (pos, build) => {
-    sun.position.addVectors(pos, sunOffset);
-    sun.target.position.copy(pos);
+    trackSun(pos);
     sky.position.copy(pos);
     moving.m.count = heads.m.count = 0;
     cars.reset();
