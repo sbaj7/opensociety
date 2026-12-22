@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { readdirSync, createReadStream } from "node:fs";
 import { extname } from "node:path";
 import { WebSocketServer, WebSocket } from "ws";
+import { indexLot, lots } from "../src/simulation.js";
 import { Room } from "../src/room.js";
 import { sandbox } from "../src/sandbox.js";
 
@@ -49,7 +50,22 @@ export async function start({
   api,
 } = {}) {
   let db;
+  // A supplied room (PostGIS) owns its tile endpoint and collision index.
+  const tiles = new Set();
   if (!room) {
+    const { default: district } = await import("../src/district.json", {
+      with: { type: "json" },
+    });
+    for (const lot of district) if (!lots.has(lot.id)) indexLot(lot);
+    const directory = new URL("tiles/", root);
+    for (const column of readdirSync(directory, { withFileTypes: true })) {
+      if (!column.isDirectory() || !/^-?\d+$/.test(column.name)) continue;
+      const path = new URL(column.name + "/", directory);
+      for (const tile of readdirSync(path, { withFileTypes: true })) {
+        if (tile.isFile() && /^-?\d+\.json$/.test(tile.name))
+          tiles.add(`tiles/${column.name}/${tile.name}`);
+      }
+    }
     const vm = await sandbox();
     db = new DatabaseSync(dbPath);
     db.exec("PRAGMA journal_mode=WAL");
@@ -109,7 +125,7 @@ export async function start({
           return res.writeHead(429).end();
         const url = new URL(req.url, "http://localhost");
         const file = url.pathname.slice(1) || "index.html";
-        if (files.has(file) && req.method !== "POST") {
+        if ((files.has(file) || tiles.has(file)) && req.method !== "POST") {
           res.setHeader("content-type", types[extname(file)] || "text/plain");
           if (req.method === "HEAD") return res.end();
           createReadStream(new URL(file, root))

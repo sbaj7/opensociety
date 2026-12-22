@@ -114,3 +114,18 @@ test("HTTP adapter fallback, VM publication and live action", async (t) => {
   ws.send(JSON.stringify({ action: true }));
   await next(ws, (m) => m.frames?.some((f) => f.hud === "ON"));
 });
+
+test("standalone host streams southern tiles and indexes their collision footprints", async (t) => {
+  const { lots } = await import("../src/simulation.js");
+  const server = await start({ port: 0, dbPath: ":memory:" });
+  t.after(server.close);
+  const origin = "http://127.0.0.1:" + server.port;
+  const world = await (await fetch(origin + "/world.json")).json();
+  const south = Math.floor(world.coverage[3] / world.tileSize);
+  const path = world.tiles.replace("{ix}", 0).replace("{iz}", south);
+  const response = await fetch(origin + path);
+  assert.equal(response.status, 200);
+  const tile = await response.json();
+  assert.ok(tile.lots.length > 0);
+  for (const lot of tile.lots) assert.deepEqual(lots.get(lot.id), lot);
+});
