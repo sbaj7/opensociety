@@ -17,15 +17,18 @@ export function streets(scene, roads, sun, renderer, car, home) {
   sun.shadow.normalBias = 0.045;
   sun.shadow.bias = -0.00017;
   scene.add(sun.target);
+  // Keep the visible sun, reflected highlights and cast shadows on one bearing.
+  const sunOffset = new T.Vector3(-140, 106, 120);
   const sky = new T.Mesh(
     new T.SphereGeometry(1800, 40, 24),
     new T.ShaderMaterial({
+      uniforms: { sunDirection: { value: sunOffset.clone().normalize() } },
       side: T.BackSide,
       depthWrite: false,
       vertexShader:
-        "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 d;
- void main(){vec3 p=normalize(d);float a=max(dot(p,normalize(vec3(-.7,.36,.6))),0.);
+        "varying vec3 d;void main(){d=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: `uniform vec3 sunDirection; varying vec3 d;
+ void main(){vec3 p=normalize(d);float a=max(dot(p,sunDirection),0.);
  vec3 sky=mix(vec3(1.,.49,.31),vec3(.075,.23,.52),pow(max(0.,p.y),.53));
  gl_FragColor=vec4(sky+vec3(1.,.62,.24)*(pow(a,14.)*.63+pow(a,1200.)*3.),1.);
  #include <tonemapping_fragment>
@@ -136,7 +139,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
   leaves.finish();
   const paint = [0xfab521, 0x43516a, 0xe7e2d9, 0x202433, 0x954431, 0x287381];
   return (pos, build) => {
-    sun.position.set(pos.x - 140, 106, pos.z + 120);
+    sun.position.addVectors(pos, sunOffset);
     sun.target.position.copy(pos);
     sky.position.copy(pos);
     moving.m.count = heads.m.count = 0;

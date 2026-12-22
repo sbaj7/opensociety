@@ -5,7 +5,7 @@ import { block } from "./block.js?v=b4";
 import { flatiron, LOT } from "./flatiron.js?v=b3";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
-import { streets } from "./street.js?v=b1";
+import { streets } from "./street.js?v=sun1";
 const world = await (await fetch("/world.json")).json();
 import { connect } from "./online.js?v=lights1";
 
