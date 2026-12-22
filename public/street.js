@@ -1,6 +1,6 @@
 import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
-import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=exit1";
+import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=exit2";
 import { vehicles, liveFleet, liveHeavy, onVehicleChange, registerWalker } from "./vehicle-live.js?v=4";
 import { crowd, sitting, standing } from "./people.js?v=sit1";
 import { sky as dome } from "./sky.js?v=cloud1";
@@ -148,11 +148,12 @@ export function streets(scene, roads, sun, renderer, car, home) {
           speed: 1.1 + .09 * (i % 6), phase: i * 11.3 + k * 7 };
       });
     });
-  function vehicle(kind, x, z, angle, tint, braking = false) {
+  // `who` stays with one vehicle for as long as it is on the road.
+  function vehicle(kind, x, z, angle, tint, braking, who) {
     const type = TYPE[kind];
-    trucks.add(type === undefined ? kind : type === 1 ? "suv" : "car", x, 0, z, angle, tint, braking);
+    trucks.add(type === undefined ? kind : type === 1 ? "suv" : "car", x, 0, z, angle, tint, braking, who);
     if (type !== undefined)
-      cars.add(x, 0, z, angle, kind === "taxi" ? 0xf2a90f : BODY[tint % 8], type);
+      cars.add(x, 0, z, angle, kind === "taxi" ? 0xf2a90f : BODY[tint % 8], type, who);
   }
   function person(X, Z, heading, i, s, pos) {
     const distance = Math.hypot(X - pos.x, Z - pos.z);
@@ -186,7 +187,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
           [X, Z] = point(sign === 1 ? s : len - s, lane),
           distance = Math.hypot(X - pos.x, Z - pos.z);
         if (distance < 4.5 || distance > 150) continue;
-        vehicle(MIX[(id * 3 + n) % 8], X, Z, h + (sign < 0 ? Math.PI : 0), id + n * 3);
+        vehicle(MIX[(id * 3 + n) % 8], X, Z, h + (sign < 0 ? Math.PI : 0), id + n * 3, false, 100000 + id * 100 + n);
       }
       for (let i = 0; i < Math.ceil(len / 15); i++) {
         let sign = (id + i) % 2 ? 1 : -1,
@@ -202,12 +203,12 @@ export function streets(scene, roads, sun, renderer, car, home) {
     // The surveyed block: signalled lanes, kerbside cars and walkers.
     if (Math.hypot(pos.x - 40, pos.z + 79) < 330) {
       home.signals(time);
-      drive(time, (x, z, angle, { kind, tint }, braking) => {
-        const d = Math.hypot(x - pos.x, z - pos.z);
-        if (d < 230) vehicle(kind, x, z, angle, tint, braking);
-      }, drivers);
+      { const H=Math.atan2(272.6,151.2),D=[Math.sin(H),Math.cos(H)],P=(s,d)=>[-60+D[0]*s-D[1]*d,-114+D[1]*s+D[0]*d];
+      const put=(k,s,d,t,w,b=false,h=H)=>{const [x,z]=P(s,d);vehicle(k,x,z,h,t,b,w)};
+      put("bus",0,4,0,7);put("bus",16,-4,0,8,true,H+Math.PI);put("van",13,4,0,3);put("van",21,4,1,4);put("van",28,4,2,9,true);
+      put("sedan",-13,4,0,11);put("taxi",-19.5,4,0,12);put("suv",-26,4,1,13);put("sedan",-32,4,3,15);put("taxi",-38,4,0,16);put("suv",-44,4,5,17); }
       PARKED.forEach(([x, z, dx, dz], i) =>
-        vehicle(MIX[(i * 5 + 1) % 8], x, z, Math.atan2(dx, dz), i * 5 + 2),
+        vehicle(MIX[(i * 5 + 1) % 8], x, z, Math.atan2(dx, dz), i * 5 + 2, false, 90000 + i),
       );
       for (const { x, y, z, heading, id, sit, talking } of home.people) {
         const d = Math.hypot(x - pos.x, z - pos.z);

@@ -1,4 +1,5 @@
 import * as T from "./three.module.min.js";
+import { animate, clear, odometer, person } from "./crew.js?v=1";
 
 // Each profile runs from the rear bumper toward +Z. Bake the trim once, so
 // adding another car changes instance transforms rather than draw calls.
@@ -170,11 +171,16 @@ function vehicle(suv, taxi) {
     if (suv) strip(trim, cloth, side * 0.37, belt + 0.3, -1.2, 0.25, 0.15, 0.09, -0.1);
   }
   strip(trim, hide, 0, belt + 0.07, -1.0, 1.22, 0.2, 0.1, -0.2);
-  const person = 0.37;
-  add(trim, new T.SphereGeometry(0.105, 12, 9).scale(0.86, 1.16, 1), 0x8f6a52, person, belt + 0.335, -0.13);
-  add(trim, new T.SphereGeometry(0.112, 12, 6, 0, 6.3, 0, 1.45).scale(0.88, 1.16, 1), 0x1d1613, person, belt + 0.345, -0.148);
-  add(trim, new T.SphereGeometry(0.2, 12, 8).scale(1.12, 0.95, 0.62), 0x39434f, person, belt + 0.06, -0.15);
-  add(trim, new T.TorusGeometry(0.17, 0.016, 5, 18).rotateX(-0.4), ink, person, belt + 0.07, 0.4);
+  const wheelside = 0.37;
+  const put = (g, color, role) => {
+    add(trim, g, color);
+    layers[trim].at(-1).push([0, 0, role, 0]);
+  };
+  // A driver with both hands on the wheel; crew.js decides who that is, and
+  // whether anybody rides along.
+  person(put, 0, [wheelside, belt + 0.335, -0.13], { legs: false, hands: [[-0.12, -0.24, 0.46], [0.12, -0.24, 0.46]] });
+  person(put, 1, [-wheelside, belt + 0.325, -0.16], { legs: false });
+  add(trim, new T.TorusGeometry(0.17, 0.016, 5, 18).rotateX(-0.4), ink, wheelside, belt + 0.07, 0.4);
   // High stop light on the hatch lip or at the foot of the back glass.
   // The glowing insert is instanced only under braking in vehicles.js.
   if (suv) {
@@ -219,7 +225,7 @@ function vehicle(suv, taxi) {
       // A dark well, then a tyre, dished rim and five split spokes. Each turns
       // about `hub` in the shader by the distance the car has travelled.
       add(trim, new T.CylinderGeometry(arch - 0.004, arch - 0.004, 0.72, 22).rotateZ(Math.PI / 2), 0x050506, side * 0.44, radius, z);
-      const hub = [z, radius],
+      const hub = [z, radius, 0, 0],
         turn = (g, color) => {
           add(trim, g.rotateZ((-side * Math.PI) / 2), color, side * 0.82, radius, z);
           layers[trim].at(-1).push(hub);
@@ -302,7 +308,7 @@ function vehicle(suv, taxi) {
       colors = [],
       hubs = [],
       indices = [];
-    for (const [geo, color, hub = [0, 0]] of parts) {
+    for (const [geo, color, hub = [0, 0, 0, 0]] of parts) {
       const start = vertices.length / 3;
       vertices.push(...geo.attributes.position.array);
       normals.push(...geo.attributes.normal.array);
@@ -317,7 +323,7 @@ function vehicle(suv, taxi) {
       color: colors,
     }))
       result.setAttribute(name, new T.Float32BufferAttribute(values, 3));
-    if (hubs.some(Boolean)) result.setAttribute("hub", new T.Float32BufferAttribute(hubs, 2));
+    if (hubs.some(Boolean)) result.setAttribute("hub", new T.Float32BufferAttribute(hubs, 4));
     result.setIndex(indices);
     return result;
   });
@@ -329,33 +335,14 @@ export function traffic(scene) {
     color = new T.Color();
   const materials = [
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.3 }),
-    new T.MeshStandardMaterial({
+    clear(new T.MeshStandardMaterial({
       vertexColors: true, roughness: 0.06, metalness: 0.2,
       transparent: true, depthWrite: false, opacity: 0.42, envMapIntensity: 1.5,
-    }),
-    new T.MeshLambertMaterial({ vertexColors: true }),
+    })),
+    animate(new T.MeshLambertMaterial({ vertexColors: true })),
     new T.MeshBasicMaterial({ vertexColors: true }),
   ];
-  // Glass mirrors the sky at a glance and clears when faced square on.
-  materials[1].onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `#include <opaque_fragment>
-      gl_FragColor.a = mix(opacity, 1., pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.5));`);
-  };
-  // Rolling needs no per-frame state: angle is distance along the heading over
-  // the tyre radius, both of which are already in the instance matrix.
-  materials[2].onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>
-        attribute vec2 hub;
-        vec2 roll(vec2 p) {
-          float a = mod(dot(instanceMatrix[3].xyz, instanceMatrix[2].xyz) / hub.y, 6.2831853);
-          return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
-        }`)
-      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
-        if (hub.y > 0.) objectNormal.yz = roll(objectNormal.yz);`)
-      .replace("#include <begin_vertex>", `#include <begin_vertex>
-        if (hub.y > 0.) transformed.yz = roll(transformed.yz - hub.yx) + hub.yx;`);
-  };
+  const miles = odometer();
   const fleet = [
     [false, false],
     [true, false],
@@ -368,20 +355,26 @@ export function traffic(scene) {
       mesh.frustumCulled = false;
       mesh.castShadow = i === 0 || i === 2;
       mesh.receiveShadow = i !== 3;
+      if (geometry.attributes.hub)
+        geometry.setAttribute("ride", new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage));
       scene.add(mesh);
       return mesh;
     }),
   );
   return {
     reset() {
+      miles.begin();
       for (const parts of fleet) for (const mesh of parts) mesh.count = 0;
     },
-    add(x, y, z, angle, tint, type) {
+    // `who` is a whole number that stays with one vehicle. It picks the people
+    // inside and lets the wheels remember how far they have turned.
+    add(x, y, z, angle, tint, type, who) {
       const parts = fleet[type],
         i = parts[0].count;
       if (i >= capacity) return;
       matrix.makeRotationY(angle).setPosition(x, y, z);
       parts[0].setColorAt(i, color.set(tint));
+      parts[2].geometry.attributes.ride.setXYZ(i, miles.roll(who, x, z, angle, type === 1 ? 0.38 : 0.34), who ?? tint % 9973, 0);
       for (const part of parts) part.setMatrixAt(part.count++, matrix);
     },
     finish() {
@@ -389,6 +382,7 @@ export function traffic(scene) {
         for (const mesh of parts) {
           if (!mesh.count) continue;
           mesh.instanceMatrix.needsUpdate = true;
+          if (mesh.geometry.attributes.ride) mesh.geometry.attributes.ride.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }
     },

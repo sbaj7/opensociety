@@ -1,7 +1,7 @@
 import { grove } from "./trees.js?v=leaf1";
 import * as T from "./three.module.min.js";
 import { outfit } from "./people.js?v=sit1";
-import { signal } from "./signals.js?v=exit1";
+import { signal } from "./signals.js?v=exit2";
 // Flatiron plaza furniture. Positions are metres, read from current aerial
 // imagery; street trees come from the city census in block.json. Park canopy
 // is approximate. Scenery only: nothing here collides or is shared state.

@@ -92,7 +92,7 @@ test("two running scenes can swap vans, buses and stop lights without losing oth
       pool.finish();
       assert.equal(scene.children.length, 2);
       assert.equal(scene.children[0], player);
-      assert.equal(scene.children[1].children.filter((m) => m.count).length, 7);
+      assert.equal(scene.children[1].children.filter((m) => m.count).length, 9);
     };
     draw();
     const old = scene.children[1];

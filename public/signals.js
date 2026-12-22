@@ -235,6 +235,7 @@ function obstacles(road, drivers) {
 // until they are on schedule again.
 export function traffic() {
   const lanes = LANES.map((lane, id) => ({ ...solve(lane, id), live: [] })),
+    ids = new Map(lanes.flatMap(({ cars }, lane) => cars.map((car, i) => [car, lane * 10 + i]))),
     rate = 1 / (STEP * EVERY);
   let last = -Infinity;
   const planned = (car, age) => {
@@ -248,7 +249,9 @@ export function traffic() {
     }
     return distanceAt(car.path, i, sample - i);
   };
-  // Calls draw(x, z, angle, car, braking) for every vehicle at time t.
+  // Calls draw(x, z, angle, car, braking, who) for every vehicle at time t.
+  // `who` is unique on the road: a slow car can still be out when the next
+  // cycle sends its successor.
   return (t, draw, drivers = []) => {
     let dt = t - last;
     const restart = !(dt >= 0 && dt < 1);
@@ -306,7 +309,7 @@ export function traffic() {
             : soon - one.s < 0.02 || planned(car, t - one.start + 0.5) - soon < soon - one.s - 0.04;
         if (one.s < road.length) {
           const [x, z, heading] = road.driveAt(one.s);
-          draw(x, z, heading, car, braking);
+          draw(x, z, heading, car, braking, ids.get(car) * 1000 + (Math.round((one.start - car.t0) / CYCLE) % 1000));
         }
       });
       lane.live = lane.live.filter((one) => one.s < road.length);

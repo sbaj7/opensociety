@@ -95,7 +95,9 @@ test("traffic shadows face up, follow vehicle size and clear with traffic", () =
   for (const [i, kind] of ["car", "suv", "van", "bus"].entries())
     pool.add(kind, i * 20, 0, 0, Math.PI / 2);
   pool.finish();
-  const shadows = scene.children.filter((m) => m.material.transparent);
+  const shadows = scene.children.filter(
+    (m) => m.material.transparent && m.material.isMeshBasicMaterial,
+  );
   assert.equal(shadows.length, 1);
   const [mesh] = shadows;
   assert.equal(mesh.count, 4);
