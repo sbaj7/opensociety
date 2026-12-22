@@ -54,7 +54,16 @@ export function compile(d) {
     const state = { ...body, gas, turn, brake: +brake, dt: 0.05 };
     const [speed, heading, pitch, roll, slip] = functions.map((f) => f(state));
     body.speed = clamp(speed, 55);
-    body.heading += clamp(heading - body.heading, 0.2);
+    const yaw = clamp(heading - body.heading, 0.2);
+    body.heading += yaw;
+    // Extensions specify heading directly. Derive a visual steering angle
+    // from their signed turn radius without changing the authored path.
+    const target =
+      Math.abs(state.speed) > 0.1
+        ? clamp(Math.atan((yaw * 2.82) / (state.speed * state.dt)), 0.6)
+        : clamp(-turn * 0.6, 0.6);
+    const previous = body.steer ?? 0;
+    body.steer = previous + clamp(target - previous, 2.4 * state.dt);
     body.pitch = clamp(pitch, 0.45);
     body.roll = clamp(roll, 0.65);
     body.slip = clamp(slip, 0.8);
