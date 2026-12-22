@@ -152,7 +152,7 @@ function removeLot(l) {
 }
 for (const l of lots) addLot(l, true);
 const places = landmarks({
-  scene, renderer: r, models, version: "swarm1",
+  scene, renderer: r, models, version: "water1",
   refresh: (id) => byId.has(id) && landmark(byId.get(id)),
 });
 const stream = streamTiles({

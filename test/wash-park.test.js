@@ -51,3 +51,37 @@ test("a car approaching from the arch stops before the fountain basin", async ()
   for (let i = 0; i < 60; i++) advance(car, [1, 0, false], edits);
   assert.ok(car.z > 1116 && car.z < 1131.46 - 11.72 - 2);
 });
+
+test("the park clock animates the water without rebuilding the spray", async () => {
+  const { tick } = await import("../public/wash-park.js");
+  const { gravity } = await import("../public/fountain.js");
+  const park = buildPark(), spray = park.getObjectByName("Fountain spray");
+  const pool = park.getObjectByName("Washington Square Fountain");
+  const { launch, life } = spray.geometry.attributes;
+  assert.ok(spray.geometry.isInstancedBufferGeometry);
+  assert.equal(launch.count, spray.geometry.instanceCount);
+  assert.ok(launch.count < 3000);
+  for (let i=0;i<launch.count;i++) {
+    const t = life.getY(i);
+    const height = .48 + life.getX(i)*t - .5*gravity*t*t;
+    assert.ok(Math.abs(height-.17)<.00001);
+    assert.ok(launch.getZ(i)+launch.getW(i)<pool.geometry.parameters.radius);
+  }
+  function prepare(mesh, shader) {
+    const program = {...T.ShaderLib[shader],uniforms:{}};
+    mesh.material.onBeforeCompile(program);
+    return program;
+  }
+  const jet = prepare(spray,"basic"), basin = prepare(pool,"standard");
+  assert.equal(jet.uniforms.parkTime,basin.uniforms.parkTime);
+  tick(2.5);
+  assert.equal(jet.uniforms.parkTime.value,2.5);
+  tick(3.6);
+  assert.equal(basin.uniforms.parkTime.value,3.6);
+  assert.match(jet.vertexShader,/age\*age/);
+  assert.match(basin.fragmentShader,/delta\/d\*wave/);
+  const paving = prepare(park.children[0],"standard");
+  assert.match(paving.fragmentShader,/visibleJoint/);
+  assert.notEqual(park.children[0].material.customProgramCacheKey(),
+    park.children[2].material.customProgramCacheKey());
+});

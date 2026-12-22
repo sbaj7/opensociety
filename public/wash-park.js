@@ -1,3 +1,5 @@
+import { stone, ripples, fountainSpray } from "./fountain.js";
+export { tick } from "./fountain.js";
 import * as T from "./three.module.min.js";
 import { grove } from "./trees.js?v=leaf1";
 
@@ -73,14 +75,14 @@ export function buildPark() {
     return mesh;
   }
   // Paved plaza, with the green islands defined by the survey's interior rings.
-  add(new T.PlaneGeometry(287,136).rotateX(-Math.PI/2),0xb6a692,.085,-14.8,55.3);
+  stone(add(new T.PlaneGeometry(287,136).rotateX(-Math.PI/2),0xb6a692,.085,-14.8,55.3));
   const beds = lawns.map(ring => new T.Shape(ring.map(([x,z]) => new T.Vector2(x,-z))));
   const lawn = add(new T.ShapeGeometry(beds).rotateX(-Math.PI/2),0x718644,.115,0,0);
   lawn.name = "Lawns";
   // A stepped granite lip around the basin and a low ring of seating.
   function rim(inner, outer, bottom, top, color) {
     const section = [[outer,bottom],[outer,top],[inner,top],[inner,bottom]];
-    return add(new T.LatheGeometry(section.map(p=>new T.Vector2(...p)),96),color,0);
+    stone(add(new T.LatheGeometry(section.map(p=>new T.Vector2(...p)),96),color,0),true);
   }
   rim(11.2,11.72,.08,.49,0x988f81);
   rim(10.4,11.2,.08,.34,0xafa899);
@@ -90,23 +92,9 @@ export function buildPark() {
   pool.material.roughness = .12;
   pool.material.metalness = .32;
   rim(.28,.64,.16,.48,0x697979);
-  const water = new T.MeshStandardMaterial({color:0xe6ffff, roughness:.18, transparent:true, opacity:.72});
-  const jet = new T.Mesh(new T.CylinderGeometry(.09,.195,3.6,10),water);
-  jet.position.set(.49,2.17,56.065);
-  group.add(jet);
-  const arc = new T.CatmullRomCurve3(Array.from({length:11},(_,i)=>{
-    const t = i/10;
-    return new T.Vector3(.5+4*t,.45+6*t*(1-t)-.28*t,0);
-  }));
-  const sprays = new T.InstancedMesh(new T.TubeGeometry(arc,16,.034,5,false),water,18);
+  ripples(pool);
+  group.add(fountainSpray());
   const temp = new T.Object3D();
-  for (let i=0; i<sprays.count; i++) {
-    temp.rotation.y = tau*i/sprays.count;
-    temp.position.set(.49,0,56.065);
-    temp.updateMatrix();
-    sprays.setMatrixAt(i,temp.matrix);
-  }
-  group.add(sprays);
 
   // Face benches toward the fountain, leaving the avenues of approach open.
   const parts = [];
