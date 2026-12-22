@@ -179,13 +179,13 @@ void pose(inout vec3 p, inout vec3 n) {
   bool left = limb == 1.0 || limb == 3.0;
   if (limb > 2.5) {
     float a = left ? arms.x : arms.y;
-    swing(p, n, vec2(1.13, 0.0), -(0.2 + max(0.0, a) * 0.8) * smoothstep(1.19, 1.07, y));
-    swing(p, n, vec2(1.42, 0.0), -a * smoothstep(1.47, 1.36, y));
+    swing(p, n, vec2(1.13, 0.0), -(0.2 + max(0.0, a) * 0.8) * (1.0 - smoothstep(1.07, 1.19, y)));
+    swing(p, n, vec2(1.42, 0.0), -a * (1.0 - smoothstep(1.36, 1.47, y)));
   } else if (limb > 0.5) {
     vec2 a = left ? legs.xy : legs.zw;
-    swing(p, n, vec2(0.1, 0.0), a.y * smoothstep(0.16, 0.1, y));
-    swing(p, n, vec2(0.52, 0.0), (a.x - a.y) * smoothstep(0.585, 0.455, y));
-    swing(p, n, vec2(0.94, 0.0), -a.x * smoothstep(1.0, 0.86, y));
+    swing(p, n, vec2(0.1, 0.0), a.y * (1.0 - smoothstep(0.1, 0.16, y)));
+    swing(p, n, vec2(0.52, 0.0), (a.x - a.y) * (1.0 - smoothstep(0.455, 0.585, y)));
+    swing(p, n, vec2(0.94, 0.0), -a.x * (1.0 - smoothstep(0.86, 1.0, y)));
   } else if (y < 0.96 && tag.x < 1.5) {
     // Coat hems are pushed out in front and behind by the leg beneath.
     float reach = sin(mix(legs.z, legs.x, smoothstep(-0.07, 0.07, p.x)));
@@ -256,7 +256,9 @@ tone = tag.x < 0.5 ? cSkin : tag.x < 1.5 ? cTop : tag.x < 2.5 ? cBottom : tag.x 
         build = size * (0.94 + hash(i, 3) * 0.16);
       dummy.position.set(x, y, z);
       dummy.rotation.y = heading;
-      dummy.scale.set(build, size, build);
+      // The gait uses size for its stride. Keep both leg axes at that
+      // scale or a wider build slides the planted shoe along the sidewalk.
+      dummy.scale.set(build, size, size);
       dummy.updateMatrix();
       m.setMatrixAt(n, dummy.matrix);
       const limbs = [];
