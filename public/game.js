@@ -345,7 +345,7 @@ function frame() {
     cam.fov = build ? 65 : 58 + Math.abs(v) * 0.36;
     cam.updateProjectionMatrix();
   }
-  const target = build ? focus : pos;
+  const target = fixed ? cam.position : build ? focus : pos;
   if (build) {
     const [a, b, c, d] = world.coverage;
     focus.x = T.MathUtils.clamp(focus.x + t * dt * zoom * 0.7, a, c);
