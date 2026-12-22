@@ -47,3 +47,40 @@ test("traffic instances share finite geometry and clear when leaving the road", 
   fleet.reset();
   assert.ok(scene.children.every((m) => !m.count));
 });
+test("hot swap preserves player transform, rejects broken models and respects edits", () => {
+  globalThis.document = { querySelector: () => null };
+  try {
+    const car = coupe(),
+      models = catalog(car, () => {}),
+      peer = models.stock.clone();
+    car.position.set(4, 1, -50);
+    car.rotation.y = 0.7;
+    models.register({ id: "tideglass", rev: 1, parts: Array(84) });
+    models.display(car, "tideglass");
+    const old = car.children[0];
+    assert.throws(() =>
+      models.replace({ coupe: () => new T.Group(), rollWheels }),
+    );
+    assert.equal(car.children[0], old);
+    models.replace({ coupe, rollWheels });
+    models.display(car, "tideglass");
+    models.display(peer, "");
+    assert.notEqual(car.children[0], old);
+    assert.deepEqual(car.position.toArray(), [4, 1, -50]);
+    assert.equal(car.rotation.y, 0.7);
+    models.register({
+      id: "tideglass",
+      rev: 2,
+      parts: [
+        { shape: "box", at: [0, 0, 0], size: [1, 1, 1], color: "#abcdef" },
+      ],
+    });
+    models.display(car, "tideglass");
+    const edited = car.children[0];
+    models.replace({ coupe, rollWheels });
+    models.display(car, "tideglass");
+    assert.equal(car.children[0], edited);
+  } finally {
+    delete globalThis.document;
+  }
+});

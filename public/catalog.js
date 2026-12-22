@@ -1,4 +1,4 @@
-import { coupe } from "./coupe.js";
+import { vehicles } from "./vehicle-live.js";
 import * as T from "./three.module.min.js";
 const shapes = {
   box: new T.BoxGeometry(),
@@ -48,7 +48,7 @@ export function catalog(car, select) {
       entry.rev === 1 &&
       entry.parts.length === 84
     ) {
-      const group = coupe();
+      const group = vehicles.coupe.coupe();
       for (const m of group.children) if (m.userData.brakeLight) prepareLamp(m);
       entries.set(entry.id, { group, rev: entry.rev, factory: true });
       return;
@@ -86,13 +86,48 @@ export function catalog(car, select) {
       };
     }
   }
+  let generation = 0;
+  function replace(mod) {
+    if (typeof mod.rollWheels !== "function")
+      throw Error("Missing wheel animator");
+    const factory = entries.get("tideglass");
+    const updates = [[stock, mod.coupe(0xc32323)]];
+    if (factory?.factory) updates.push([factory.group, mod.coupe()]);
+    for (const [, group] of updates) {
+      if (!group?.children?.[0]?.material) throw Error("Invalid vehicle mesh");
+      for (const m of group.children) if (m.userData.brakeLight) prepareLamp(m);
+    }
+    for (const [old, fresh] of updates) {
+      const garbage = new Set();
+      old.traverse((m) => {
+        if (m.material) {
+          garbage.add(m.geometry);
+          garbage.add(m.material);
+          const pair = lamps.get(m.material);
+          if (pair) garbage.add(pair.on);
+        }
+      });
+      old.clear();
+      old.add(...fresh.children.slice());
+      for (const item of garbage) item.dispose();
+    }
+    generation++;
+  }
   function display(mesh, id) {
     const entry = entries.get(id),
       rev = entry?.rev || 0;
-    if ((mesh.userData.version || 0) === rev) return;
+    const serial = !entry || entry.factory ? generation : 0;
+    if (
+      (mesh.userData.version || 0) === rev &&
+      (mesh.userData.serial || 0) === serial
+    )
+      return;
+    mesh.userData.serial = serial;
     mesh.clear();
     mesh.add(...[...(entry?.group || stock).clone().children]);
+    if (!entry && mesh.userData.privatePaint)
+      mesh.children[0].material = mesh.userData.privatePaint;
     mesh.userData.version = rev;
   }
-  return { register, display, stock };
+  return { register, display, stock, replace };
 }

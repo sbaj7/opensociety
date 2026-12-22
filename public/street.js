@@ -1,6 +1,6 @@
-import { traffic } from "./fleet.js";
 import { heavy } from "./vehicles.js?v=b5";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=b5";
+import { vehicles, liveFleet, onVehicleChange } from "./vehicle-live.js";
 import * as T from "./three.module.min.js";
 // Ambient actors are deterministic scenery. They never write player or lot state.
 export function streets(scene, roads, sun, renderer, car, home) {
@@ -41,9 +41,15 @@ export function streets(scene, roads, sun, renderer, car, home) {
   );
   scene.add(sky);
   // Glass and metal reflect the same sunset sky.
-  const reflection = new T.Scene();
-  reflection.add(new T.Mesh(sky.geometry, sky.material));
-  scene.environment = new T.PMREMGenerator(renderer).fromScene(reflection).texture;
+  let env = vehicles.reflections.capture(renderer,sky);
+  scene.environment = env.texture;
+  onVehicleChange("reflections", mod => {
+    const next = mod.capture(renderer,sky);
+    if(!next?.texture) throw Error("Invalid reflection map");
+    scene.environment = next.texture;
+    env.dispose();
+    env = next;
+  });
   const obj = new T.Object3D(),
     color = new T.Color();
   function pool(geometry, capacity) {
@@ -77,7 +83,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
     heads = pool(new T.SphereGeometry(0.5, 10, 8), 220),
     props = pool(new T.BoxGeometry(), 8000),
     leaves = pool(new T.DodecahedronGeometry(0.5, 1), 1600);
-  const cars = traffic(scene);
+  const cars = liveFleet(scene);
   const paths = [];
   for (const [name, pts, width] of roads)
     for (let j = 1; j < pts.length; j++) {

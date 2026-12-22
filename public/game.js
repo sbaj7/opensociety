@@ -1,4 +1,4 @@
-import { coupe, rollWheels } from "./coupe.js";
+import { vehicles, watchVehicles } from "./vehicle-live.js";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
@@ -6,9 +6,9 @@ import { block } from "./block.js?v=b5";
 import { flatiron, LOT } from "./flatiron.js?v=b3";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
-import { streets } from "./street.js?v=b6";
+import { streets } from "./street.js?v=hot1";
 const world = await (await fetch("/world.json")).json();
-import { connect } from "./online.js?v=cars1";
+import { connect } from "./online.js?v=hot1";
 
 import * as T from "./three.module.min.js";
 const $ = (id) => document.getElementById(id),
@@ -142,7 +142,7 @@ const stream = streamTiles({
     (id) => session.join(id),
     (key) => session.key(key),
   );
-const car = coupe(0xc32323);
+const car = vehicles.coupe.coupe(0xc32323);
 scene.add(car);
 const ambience = streets(scene, roads, sun, r, car, home);
 let chase = world.spawn[2],
@@ -267,6 +267,7 @@ const session = connect({
   endpoint: world.players,
   status: $("status"),
 });
+watchVehicles();
 const c = $("map").getContext("2d"),
   clock = new T.Clock(),
   pos = car.position;
@@ -294,7 +295,7 @@ function frame() {
     pos.y += ((body.y ?? 0) + home.elevation(pos.x, pos.z) - pos.y) * f;
     pos.x += (body.x - pos.x) * f;
     pos.z += (body.z - pos.z) * f;
-    rollWheels(car, body, dt);
+    vehicles.coupe.rollWheels(car, body, dt);
     car.rotation.set(body.pitch, yaw, body.roll, "YXZ");
   }
   let dx, dz;

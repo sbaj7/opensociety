@@ -1,5 +1,5 @@
-import { rollWheels } from "./coupe.js";
-import { catalog, brakeLights } from "./catalog.js?v=cars1";
+import { vehicles, onVehicleChange } from "./vehicle-live.js";
+import { catalog, brakeLights } from "./catalog.js?v=hot1";
 export function connect({ elevation, exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,
@@ -12,6 +12,15 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
   const models = catalog(car, (select) => {
     wanted = select;
     if (ws.readyState === 1) ws.send(JSON.stringify({ select }));
+  });
+  onVehicleChange("coupe", (mod) => {
+    models.replace(mod);
+    models.display(car, pose?.module);
+    brakeLights(car,pose?.braking);
+    for(const {mesh,target} of peers.values()){
+      models.display(mesh,target?.module);
+      brakeLights(mesh,target?.braking);
+    }
   });
   function open() {
     const u = new URL(endpoint, location.href);
@@ -107,7 +116,7 @@ export function connect({ elevation, exhibits, scene, car, apply, status, endpoi
           ((b.y ?? 0) + elevation(b.x, b.z) - mesh.position.y) * f;
         mesh.position.x += (b.x - mesh.position.x) * f;
         mesh.position.z += (b.z - mesh.position.z) * f;
-        rollWheels(mesh, b, dt);
+        vehicles.coupe.rollWheels(mesh, b, dt);
         mesh.rotation.set(b.pitch, b.heading, b.roll, "YXZ");
       }
       return pose;
