@@ -106,6 +106,8 @@ export function landscape(scene,seed) {
   waterGeo.setIndex(waterIdx);
   waterGeo.setAttribute("position",attr(pos.map((v,i)=>i%3===1?0:v)));
   waterGeo.setAttribute("depth",attr(heights.map(y=>-y),1));
+  // Phong lighting and shadow bias need a surface normal before ripple perturbation.
+  waterGeo.computeVertexNormals();
   const tide={value:0};
   const river=new T.MeshPhongMaterial({color:0xffffff,specular:0x99d6ff,shininess:90,side:T.DoubleSide});
   river.onBeforeCompile=shader=>{
@@ -114,13 +116,21 @@ export function landscape(scene,seed) {
       "#include <begin_vertex>\nstream=vec3(position.xz,depth);");
     shader.fragmentShader="uniform float tide; varying vec3 stream;\n"+shader.fragmentShader
       .replace("#include <color_fragment>",`
-        float a=sin(stream.y*7.+sin(stream.x*1.5+tide)+tide*1.3);
-        float b=sin(stream.y*16.+stream.x*4.+tide*2.+a*1.8);
+        float detail=1.-smoothstep(.055,.28,length(fwidth(stream.xy)));
+        float swell=sin(stream.y*1.7+sin(stream.x*.7+tide)+tide);
+        float a=mix(swell,sin(stream.y*7.+sin(stream.x*1.5+tide)+tide*1.3),detail);
+        float b=detail*sin(stream.y*16.+stream.x*4.+tide*2.+a*1.8);
         float d=stream.z+.036*(a+b);
-        diffuseColor.rgb=mix(vec3(.08,.49,.43),vec3(.011,.12,.225),smoothstep(.0,3.4,d));
+        diffuseColor.rgb=mix(vec3(.095,.39,.30),vec3(.012,.113,.159),smoothstep(.0,3.4,d));
         diffuseColor.rgb+=.085*pow(max(a*b,0.),5.)+.30*(1.-smoothstep(.0,.105,d));
       `).replace("#include <normal_fragment_maps>",`
         normal=normalize(normal+mat3(viewMatrix)*vec3(.041*a,0.,.046*b));
+      `).replace("#include <opaque_fragment>",`
+        // Grazing views reflect the warm horizon. Overhead views show the channel bed.
+        float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        float reflection=.055+.66*pow(1.-facing,4.);
+        outgoingLight=mix(outgoingLight,vec3(.74,.65,.49),reflection);
+        #include <opaque_fragment>
       `);
   };
   const water=new T.Mesh(waterGeo,river);
