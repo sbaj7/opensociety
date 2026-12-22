@@ -1,3 +1,4 @@
+import { streamedActivity } from "./stream-activity.js";
 import { footpath } from "./footpaths.js";
 import { shadowTracker } from "./shadow-grid.js";
 import { PARKED, WALKS, oneWay, route, traffic as signalled } from "./signals.js?v=exit1";
@@ -74,6 +75,11 @@ export function streets(scene, roads, sun, renderer, car, home) {
     trees = [];
   const cars = liveFleet(scene);
   const paths = [];
+  const nearby = streamedActivity(roads, home);
+  function* activePaths(pos) {
+    yield* paths;
+    yield* nearby(pos);
+  }
   for (const [name, pts, width] of roads)
     for (let j = 1; j < pts.length; j++) {
       const [x, z] = pts[j - 1],
@@ -172,7 +178,7 @@ export function streets(scene, roads, sun, renderer, car, home) {
       trucks.finish();
       return;
     }
-    for (const { x, z, u, v, len, h, w, point, id, way, local } of paths) {
+    for (const { x, z, u, v, len, h, w, point, id, way, local } of activePaths(pos)) {
       if (
         Math.abs((x + u) / 2 - pos.x) > len / 2 + 140 ||
         Math.abs((z + v) / 2 - pos.z) > len / 2 + 140
