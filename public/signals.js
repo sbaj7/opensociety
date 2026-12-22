@@ -201,6 +201,19 @@ export function solve(lane, id) {
   }
   return { road, lines, cars: done };
 }
+// Replay quarter-second samples with a shared velocity at each knot.
+// Limit slopes near stops so a queued car never creeps backwards.
+function slope(left, right) {
+  return Math.min((left + right) / 2, 2 * left, 2 * right);
+}
+export function distanceAt(path, i, f) {
+  const a = path[i], b = path[i + 1], d = b - a;
+  if (d === 0) return a;
+  const start = i ? slope(a - path[i - 1], d) : d;
+  const end = i + 2 < path.length ? slope(d, path[i + 2] - b) : d;
+  return a + f * (start + f * (3 * d - 2 * start - end + f * (start + end - 2 * d)));
+}
+
 export function traffic() {
   const lanes = LANES.map(solve);
   // Calls draw(x, z, angle, car, braking, fade) for every vehicle at time t.
@@ -214,7 +227,7 @@ export function traffic() {
             f = age * rate - i,
             a = car.path[i],
             b = car.path[i + 1] ?? a,
-            s = a + (b - a) * f,
+            s = distanceAt(car.path, i, f),
             [x, z, heading] = road.driveAt(s),
             c = car.path[i + 2] ?? b;
           draw(x, z, heading, car, b - a < 0.02 || c - b < b - a - 0.04);
