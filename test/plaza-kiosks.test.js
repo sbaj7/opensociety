@@ -16,7 +16,8 @@ test("kiosk hatches face the queues, preserve elevations and have open counters"
     assert.ok(local.z>[2.15,1.25][i] && Math.abs(local.x)<.6);
     assert.ok(stand.getObjectByName("Menu"));
     assert.ok(stand.getObjectByName("Fascia"));
-    assert.equal(stand.children.length,6);
+    assert.equal(Boolean(stand.getObjectByName("Chalkboard")),i===0);
+    assert.equal(stand.children.length,i===0?7:6);
     const ray = new T.Raycaster(stand.localToWorld(new T.Vector3(0,1.55,3)),
       new T.Vector3(0,0,-1).applyQuaternion(stand.quaternion));
     const hits=ray.intersectObject(stand);

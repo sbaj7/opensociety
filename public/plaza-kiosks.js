@@ -136,6 +136,7 @@ export function plazaKiosks(floor) {
         put(u+side*.31,.51,front+.49+dir*.105,.044,1.04,.048,oak,0,-dir*.2);
       put(u,.59,front+.6,.6,.81,.044,0x202226,0,-.2);
       const board=new T.Mesh(new T.PlaneGeometry(.54,.77),lettering(false,true));
+      board.name="Chalkboard";
       board.rotation.x=-.2;
       board.position.set(u,.59,front+.628);
       stand.add(board);

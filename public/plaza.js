@@ -1,5 +1,6 @@
-import { plazaGarden } from "./plaza-garden.js";
-import { plazaKiosks } from "./plaza-kiosks.js";
+import { mountPlazaPart } from "./plaza-live.js";
+import * as garden from "./plaza-garden.js";
+import * as kiosks from "./plaza-kiosks.js";
 import { grove } from "./trees.js?v=leaf1";
 import * as T from "./three.module.min.js";
 import { outfit } from "./people.js?v=sit1";
@@ -141,11 +142,18 @@ export function furniture(group, data, elevation) {
           add("box", X + c * p + s * q, y + (q > 0 ? 0.4 : 0.22), Z - s * p + c * q, 0.022, q > 0 ? 0.8 : 0.44, 0.022, tone, a);
     }
   }
-  plazaGarden(group, UMBRELLAS, TUBS, floor, rand);
+  // Preserve the old seed sequence once. Live swaps must never advance it.
+  for (let i = 0; i < TUBS.length; i++)
+    for (let j = 0; j < (i % 4 === 1 ? 4 : 64); j++) rand();
+  mountPlazaPart(group, "plaza-garden", garden, mod => {
+    const patch = new T.Group();
+    mod.plazaGarden(patch, UMBRELLAS, TUBS, floor);
+    return patch;
+  });
   for (const [x, z] of BOULDERS)
     add("rock", x, floor(x, z) + 0.28, z, 1.35 + rand() * 0.5, 0.8, 0.95, 0x9c958b, 0.5 + rand() * 0.5);
 
-  group.add(plazaKiosks(floor));
+  mountPlazaPart(group, "plaza-kiosks", kiosks, mod => mod.plazaKiosks(floor));
 
   // Traffic signals: steel pole, truss arm, yellow three-lamp heads.
   const blades = [],

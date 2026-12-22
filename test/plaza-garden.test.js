@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import * as T from "../public/three.module.min.js";
 import { plazaGarden } from "../public/plaza-garden.js";
 
-test("garden respects plaza elevations and preserves later random placements",()=>{
+test("garden respects plaza elevations and leaves the shared placement generator untouched",()=>{
   const g=new T.Group();
   let calls=0;
   plazaGarden(g,[[1,3],[5,-2]],[[1,-4],[3,-7],[8,-4]],()=>.25,()=>calls++);
-  assert.equal(calls,64*2+4);
+  assert.equal(calls,0);
   assert.deepEqual(g.children.map(m=>m.count),[2,3,2,1]);
   for(const mesh of g.children) {
     assert.ok(mesh.castShadow && mesh.receiveShadow);

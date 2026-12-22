@@ -76,7 +76,7 @@ function planter({band}) {
   ];
   for(let i=1;i<profile.length;i++){
     const [h,r,color]=profile[i];
-    band(...profile[i-1].slice(0,2),h,r,color);
+    band(...profile[i-1].slice(0,2),h,r,color,20);
   }
 }
 
@@ -128,13 +128,12 @@ function planting(evergreen) {
 
 // Retain the original planter random draws so nearby rocks and trees do not
 // move. Tables, umbrella poles, chair transforms and occupants stay in plaza.js.
-export function plazaGarden(group,umbrellas,tubs,floor,rand) {
+export function plazaGarden(group,umbrellas,tubs,floor) {
   const fabric=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94});
   const patches=[[],[]];
   tubs.forEach((point,i)=>{
     const kind=i%4===1?1:0;
     patches[kind].push(point);
-    for(let k=0;k<(kind?4:64);k++) rand();
   });
   function batch(name,points,draw){
     if(!points.length) return;
