@@ -22,7 +22,7 @@ test("the city is drawn to a buffer and finished on the screen", () => {
   assert.ok(passes[0].target.depthTexture, "occlusion needs depth");
   assert.deepEqual([passes[0].target.width, passes[0].target.height], [1201, 801]);
   assert.equal(passes.at(-1).target, null, "the last pass must reach the canvas");
-  assert.equal(passes.length, 5);
+  assert.equal(passes.length, 14);
 });
 
 test("a slow machine drops the shading but keeps the picture", () => {
@@ -37,7 +37,7 @@ test("a slow machine drops the shading but keeps the picture", () => {
       passes.length = 0;
       picture.render(scene, camera);
       assert.equal(passes.at(-1).target, null);
-      assert.equal(passes.length, steady ? 5 : 2);
+      assert.equal(passes.length, steady ? 14 : 2);
     }
   } finally { performance.now = clock; }
 });

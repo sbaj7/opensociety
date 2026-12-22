@@ -44,8 +44,37 @@ void main(){
   }
   gl_FragColor=vec4(sum/w,c.g,0.,1.);
 }`;
+// Glow: keep what is brighter than white, shrink it in steps, then add the
+// steps back together so small lights get a tight halo and the sun a wide one.
+const LEVELS = 5;
+const BRIGHT = `uniform sampler2D source;uniform vec2 texel;varying vec2 uv_;
+void main(){
+  vec3 sum=vec3(0.);float w=0.;
+  for(int i=0;i<4;i++){
+    vec3 c=min(texture2D(source,uv_+texel*(vec2(float(i%2),float(i/2))*2.-1.)).rgb,vec3(12.));
+    float l=max(c.r,max(c.g,c.b)),k=1./(1.+l); // stops single hot pixels flickering
+    float over=clamp(l-.72,0.,.5);
+    sum+=c*max(over*over,l-.97)/max(l,.001)*k;w+=k;
+  }
+  gl_FragColor=vec4(sum/w,1.);
+}`;
+const SHRINK = `uniform sampler2D source;uniform vec2 texel;varying vec2 uv_;
+void main(){
+  vec3 c=texture2D(source,uv_).rgb*.5;
+  for(int i=0;i<4;i++)c+=texture2D(source,uv_+texel*(vec2(float(i%2),float(i/2))*2.-1.)).rgb*.125;
+  gl_FragColor=vec4(c,1.);
+}`;
+const GROW = `uniform sampler2D source;uniform vec2 texel;uniform float gain;varying vec2 uv_;
+void main(){
+  vec3 c=vec3(0.);
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)
+    c+=texture2D(source,uv_+texel*vec2(x,y)).rgb*(2.-abs(float(x)))*(2.-abs(float(y)))/16.;
+  gl_FragColor=vec4(c*gain,1.);
+}`;
 const FINISH = `${VIEW}
-uniform sampler2D color,shade;uniform vec2 coarse;uniform float strength;
+uniform sampler2D color,shade,glow;uniform vec2 coarse;uniform float strength;
+// Film response: deeper shade, and highlights that roll off instead of clipping.
+vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
   vec3 c=texture2D(color,uv_).rgb;
   float z=far_(uv_),sum=0.,w=0.;
@@ -58,8 +87,16 @@ void main(){
   float light=dot(c,vec3(.2126,.7152,.0722));
   float open=mix(1.,sum/w,strength*(1.-.55*smoothstep(.25,.9,light)));
   // Light trapped in a corner has bounced off warm stone.
-  gl_FragColor=vec4(c*mix(vec3(open),vec3(1.),vec3(.07,.03,0.)*(1.-open)),1.);
+  c*=mix(vec3(open),vec3(1.),vec3(.07,.03,0.)*(1.-open));
+  c+=texture2D(glow,uv_).rgb*.55*strength;
+  // Half the curve follows brightness alone, which keeps brick red and taxis yellow.
+  c=c*.86+.0022;
+  float l=max(dot(c,vec3(.2126,.7152,.0722)),.0001);
+  c=mix(film(c),clamp(c/l*film(vec3(l)),0.,1.),.4);
+  gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
+  // A grain finer than one colour step keeps the sky from banding.
+  gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
 }`;
 
 // `steady` keeps full quality whatever the frame rate, for stills and films.
@@ -79,23 +116,43 @@ export function post(renderer, steady = false) {
     half = { format: T.RGFormat, depthBuffer: false },
     raw = buffer(half),
     swap = buffer(half),
-    pass = (fragmentShader, uniforms) =>
+    pass = (fragmentShader, uniforms, extra) =>
       new T.ShaderMaterial({
-        vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false,
+        vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra,
       }),
+    glow = Array.from({ length: LEVELS }, () => buffer({ depthBuffer: false })),
+    step = (shader, extra) =>
+      pass(shader, { source: { value: null }, texel: { value: new T.Vector2() }, gain: { value: 1 } }, extra),
+    bright = step(BRIGHT),
+    shrink = step(SHRINK),
+    grow = step(GROW, { blending: T.AdditiveBlending, transparent: true }),
     depth = { value: frame.depthTexture },
     occlude = pass(OCCLUSION, { depth, lens: { value: lens }, texel: { value: texel } }),
     across = pass(BLUR, { source: { value: raw.texture }, along: { value: new T.Vector2() } }),
     down = pass(BLUR, { source: { value: swap.texture }, along: { value: new T.Vector2() } }),
     finish = pass(FINISH, {
       depth, lens: { value: lens }, coarse: { value: coarse }, strength: { value: 1 },
-      color: { value: frame.texture }, shade: { value: raw.texture },
+      color: { value: frame.texture }, shade: { value: raw.texture }, glow: { value: glow[0].texture },
     });
   const draw = (material, target) => {
     quad.material = material;
     renderer.setRenderTarget(target);
     renderer.render(screen, camera);
   };
+  const from = (material, source, target, gain = 1) => {
+    material.uniforms.source.value = source.texture;
+    material.uniforms.texel.value.set(1 / source.width, 1 / source.height);
+    material.uniforms.gain.value = gain;
+    draw(material, target);
+  };
+  function bloom() {
+    from(bright, frame, glow[0]);
+    for (let i = 1; i < LEVELS; i++) from(shrink, glow[i - 1], glow[i]);
+    // Add upward without clearing what each level already holds.
+    renderer.autoClear = false;
+    for (let i = LEVELS - 1; i; i--) from(grow, glow[i], glow[i - 1], 0.85);
+    renderer.autoClear = true;
+  }
   let last = 0, slow = 0, rich = true;
   function resize() {
     renderer.getDrawingBufferSize(size);
@@ -104,6 +161,7 @@ export function post(renderer, steady = false) {
     frame.setSize(size.x, size.y);
     raw.setSize(w, h);
     swap.setSize(w, h);
+    glow.forEach((t, i) => t.setSize(Math.max(1, w >> i), Math.max(1, h >> i)));
     texel.set(1 / size.x, 1 / size.y);
     coarse.set(1 / w, 1 / h);
     across.uniforms.along.value.set(1 / w, 0);
@@ -129,6 +187,7 @@ export function post(renderer, steady = false) {
         draw(occlude, raw);
         draw(across, swap);
         draw(down, raw);
+        bloom();
       }
       draw(finish, null);
     },

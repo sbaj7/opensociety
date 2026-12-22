@@ -45,7 +45,7 @@ export function fifth184(renderer) {
   const ROOF = 32, SHOP = 5.1, FLOOR = 3.62, NORTH = 1.05, SOUTH = 9.75,
     b = begin(renderer, 184, ROOF - 0.6, { shaft: 0xb7ada0, plain: 0xc9c5ba, base: 0xc4c0b6, leaf: 0xbdb8ab, glass: 0xcdd6da }),
     { mats, wall, opening, stamp, f, course, cornice } = b;
-  mats.metal.color.set(0x14161a);
+  mats.metal.color.set(0x202328);
   const bay = (SOUTH - NORTH) / 5;
   for (const [u, v] of [[0.25, 4.2], [4.2, 8.15]])
     opening(f, u, v, 0, SHOP, { c: (u + v) / 2, w: v - u - 0.22, sill: 0.35, head: 3.75, mat: "metal", row: 3, deep: 0.3 });
@@ -188,8 +188,9 @@ export function fifth174(renderer) {
     b = begin(renderer, 174, 22.9, { shaft: 0x8f8376, plain: 0xaaa392, base: 0xaaa392, leaf: 0x9f9888, glass: 0xb4c2ca }),
     { mats, kit, wall, opening, stamp, f, course } = b,
     bay = f.len / 3;
-  mats.metal.color.set(0x15181c);
+  mats.metal.color.set(0x22262b);
   mats.granite.color.set(0x5b2a26);
+  mats.granite.roughness = 0.96; // canvas
   // Shop, stair door, then the lunch counter with its little vestibule.
   opening(f, 0, 6.6, 0, Y[0], { c: 3.4, w: 5.5, sill: 0.3, head: 3, mat: "metal", row: 3, deep: 0.35 });
   opening(f, 6.6, 8.6, 0, Y[0], { c: 7.6, w: 1.4, sill: 0.08, head: 2.6, mat: "metal", row: 3, deep: 0.8 });
@@ -237,6 +238,7 @@ export function fifth172(renderer) {
     side = straight(outline[1], outline[2]);
   mats.metal.color.set(0x141518);
   mats.granite.color.set(0x2458a6);
+  mats.granite.roughness = 0.96; // canvas
   // Shopfronts and awnings.
   opening(f, 0, f.len, 0, SHOP, { c: f.len / 2, w: f.len - 1.3, sill: 0.45, head: 3.2, mat: "plain", row: 3, deep: 0.3 });
   awning(kit, f, 0.5, f.len - 0.5, 4);
