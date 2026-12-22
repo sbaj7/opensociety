@@ -53,3 +53,10 @@ export function landmarks({ scene, renderer, models, refresh, version = "", site
     if (next && !busy) open(next);
   };
 }
+
+// The original Flatiron restoration is itself a persisted edit. Any later
+// revision, including a paint-only change, belongs to the player.
+export function showLandmark(l) {
+  if (l.tiers?.length || (l.height ?? l.h) !== l.h) return false;
+  return !l.rev || (l.id === 507159 && l.rev === 2 && l.height === 92 && l.color === "#d9b6a4");
+}

@@ -10,7 +10,7 @@ import { measure } from "./street-level.js?v=town1";
 import { shopClock } from "./shopfront.js?v=town1";
 import { surfaces } from "./textures.js?v=asphalt1";
 import { block } from "./block.js?v=asphalt1";
-import { landmarks } from "./landmarks.js?v=cooper1";
+import { landmarks, showLandmark } from "./landmarks.js?v=prow1";
 import { LOOKS, MODELS } from "./neighbours.js?v=town1";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
@@ -107,7 +107,7 @@ function landmark(l) {
   decorateMidtown(l);
   const model = models.get(l.id);
   if (!model) return;
-  model.visible = !l.rev && !l.tiers?.length && (l.height ?? l.h) === l.h;
+  model.visible = showLandmark(l);
   l.m.visible = !model.visible;
 }
 const changes = new Map();
