@@ -4,6 +4,7 @@ import * as T from "./three.module.min.js";
 // (x east, z south, y up) and may export tick(seconds, camera).
 // [file, lots it stands in for, centre, metres at which it appears]
 export const SITES = [
+  ["wash-row", [491906, 398218, 139792, 648218, 503058, 136737], [-495, 1110], 510],
   ["wash-arch", [442932], [-599.53, 1084.055], 800],
   ["wash-park", [], [-629.46, 1131.46], 650],
   ["empire-state", [778052], [367, -826], 2400],
@@ -25,7 +26,8 @@ export function landmarks({ scene, renderer, models, refresh, version = "", site
       place.tick = mod.tick;
       scene.add(place.root);
       for (const id of place.lots) {
-        models.set(id, model);
+        // A single module can supply independently editable buildings.
+        models.set(id, model.getObjectByName("lot-" + id) || model);
         refresh(id);
       }
       place.state = 2;
