@@ -1,5 +1,5 @@
 import * as T from "./three.module.min.js";
-import { signal } from "./signals.js?v=b5";
+import { signal } from "./signals.js?v=b11";
 // Flatiron plaza furniture. Positions are metres, read from current aerial
 // imagery; street trees come from the city census in block.json. Park canopy
 // is approximate. Scenery only: nothing here collides or is shared state.

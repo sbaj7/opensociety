@@ -41,8 +41,8 @@ const W23 = [[-236.9, -213], [35.7, -61.8], [53.4, -52.2], [73.7, -40.6], [141.8
 // Lane centres in metres, in driving order. `stops` are points on stop lines,
 // `enter` the seconds of each cycle at which a vehicle joins the lane.
 export const LANES = [
-  { group: "avenue", // 5 Ave
-    line: [[149.9, -274.6], [111.8, -203.9], [105.9, -193.3], [79.1, -146.3], [74.2, -136], [69.4, -126.9], [43.7, -80.7], [31.3, -48.7], [0.3, 7], [-7.9, 19.1], [-32.8, 62.7], [-43, 80.6]],
+  { group: "avenue", // 5 Ave, merging left past the street work north of 24 St
+    line: [[149.9, -274.6], [111.8, -203.9], [105.9, -193.3], [93.7, -164], [83.9, -146.8], [69.4, -126.9], [43.7, -80.7], [31.3, -48.7], [0.3, 7], [-7.9, 19.1], [-32.8, 62.7], [-43, 80.6]],
     stops: [[119, -217], [77.3, -147.6], [54.7, -106.2], [39.5, -77.4], [-3.5, 1.5]],
     enter: [2, 8, 15, 21, 40, 50] },
   { group: "avenue", // 5 Ave, far lane

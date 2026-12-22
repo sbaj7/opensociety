@@ -1,4 +1,4 @@
-import { roadWear } from "./road-wear.js";
+import { roadWear } from "./road-wear.js?v=b11";
 import * as T from "./three.module.min.js";
 import { markings } from "./markings.js?v=b2";
 import { furniture } from "./plaza.js?v=b5";

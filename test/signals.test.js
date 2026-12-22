@@ -78,3 +78,20 @@ test("traffic slows before tight turns and regains speed on the straight", () =>
   }
   assert.ok(tightTurns > 0);
 });
+
+test("5 Ave traffic obeys the arrow board and clears the street work", async () => {
+  const { drums } = await import("../examples/street-drums.mjs"),
+    { parts } = drums({ origin: { x: 0, z: 0 }, state: {}, dt: 0, players: [] });
+  const samples = LANES.map(({ line }) => {
+    const road = route(line);
+    return Array.from({ length: Math.floor(road.length * 2) }, (_, i) => road.driveAt(i / 2));
+  });
+  const nearest = (lane, x, z) => Math.min(...lane.map(([u, v]) => Math.hypot(u - x, v - z)));
+  // Half a car, half a drum and a hand's width.
+  for (const { at } of parts)
+    samples.forEach((lane, id) =>
+      assert.ok(nearest(lane, at[0], at[2]) > 1.45, `lane ${id} hits the drum at ${at[0]}, ${at[2]}`));
+  // Cars still fit beside the Broadway lane.
+  for (const [x, z] of samples[0])
+    if (z > -200 && z < -140) assert.ok(nearest(samples[1], x, z) > 2.5, `squeezed at ${x}, ${z}`);
+});
