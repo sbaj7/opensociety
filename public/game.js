@@ -3,9 +3,9 @@ import { cockpit, driverCamera } from "./driver-camera.js?v=dials1";
 import { vehicles, watchVehicles } from "./vehicle-live.js?v=4";
 import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
-import { measure } from "./street-level.js?v=town1";
+import { rooftops } from "./rooftops.js?v=roofs1";
 import { shopClock } from "./shopfront.js?v=town1";
-import { surfaces } from "./textures.js?v=town1";
+import { surfaces } from "./textures.js?v=roofs1";
 import { block } from "./block.js?v=leaf1";
 import { landmarks } from "./landmarks.js?v=swarm1";
 import { LOOKS, MODELS } from "./neighbours.js?v=town1";
@@ -92,23 +92,21 @@ function removeRoad({ group, road }) {
 }
 for (const road of roads) addRoad(road, true);
 const byId = new Map();
+const roofs = rooftops(scene, await fetch("/roofs.json").then((r) => r.json()).catch(() => ({})));
 // Detailed landmarks stand until a shared edit rebuilds their lot.
 const models = new Map(MODELS.map(([id, build]) => [id, build(r)]));
 for (const model of models.values()) scene.add(model);
 function landmark(l) {
   const model = models.get(l.id);
-  if (!model) return;
-  model.visible = !l.tiers?.length && (l.height ?? l.h) === l.h;
-  l.m.visible = !model.visible;
+  if (model) {
+    model.visible = !l.tiers?.length && (l.height ?? l.h) === l.h;
+    l.m.visible = !model.visible;
+  }
+  roofs.set(l);
 }
 const changes = new Map();
 function addLot(l, seed = false) {
   if (!seed) lots.push(l);
-  const shape = new T.Shape(l.p.map(([x, z]) => new T.Vector2(x, -z))),
-    g = new T.ExtrudeGeometry(shape, { depth: l.h, bevelEnabled: false });
-  g.rotateX(-Math.PI / 2);
-  g.computeBoundingBox();
-  measure(g, l.id, l.h);
   // Towers lean to curtain wall; low lots to brick and brownstone.
   const pick = (l.id * 2654435761) >>> 0;
   l.style =
@@ -120,7 +118,7 @@ function addLot(l, seed = false) {
   const tints = look.styles[l.style].tints;
   l.base = tints[(pick >>> 4) % tints.length];
   if (LOOKS[l.id]) [l.style, l.base] = LOOKS[l.id];
-  l.m = new T.Mesh(g, materials(l, l.base));
+  l.m = new T.Mesh(roofs.mass(l), materials(l, l.base));
   l.m.userData.id = l.id;
   l.m.castShadow = l.m.receiveShadow = true;
   scene.add(l.m);
@@ -133,6 +131,7 @@ function materials(l, color) {
 }
 function removeLot(l) {
   byId.delete(l.id);
+  roofs.drop(l);
   lots.splice(lots.indexOf(l), 1);
   for (const mesh of [l.m, ...(l.parts || [])]) {
     scene.remove(mesh);
@@ -276,6 +275,7 @@ function apply(row) {
     mesh.material.forEach((m) => m.dispose());
   }
   l.parts = [];
+  l.m.geometry = roofs.mass(l);
   const levels = row.tiers?.length
     ? row.tiers
     : [{ height: row.height || 0.12, scale: 1, color: row.color }];
@@ -378,6 +378,7 @@ function frame() {
   const speed = build || fixed ? 0 : v;
   stream(target.x, target.z, -Math.sin(travel) * speed, -Math.cos(travel) * speed);
   places(cam.position, performance.now() / 1000);
+  roofs.tick(cam.position);
   const drivers = [...session.peers.values()].map((p) => p.target);
   if (body) drivers.push(body);
   ambience(target, build, drivers.filter((d) => !d.hidden));

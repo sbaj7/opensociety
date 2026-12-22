@@ -303,7 +303,7 @@ export function surfaces(renderer, asphaltMap) {
     glow: texture(L.glow.canvas),
   });
   const styles = [
-    { ...bake(brick(11, true)), tints: ["#b4644e", "#9c5444", "#c58a6a", "#8a4c3c"] },
+    { ...bake(brick(11, false)), tints: ["#b4644e", "#9c5444", "#c58a6a", "#8a4c3c"] },
     { ...bake(limestone(23)), tints: ["#e2d6bf", "#d4c7ae", "#cfc6b8"] },
     { ...bake(curtain(37)), tints: ["#9fb4c6", "#8c9aa6", "#b7c4cc"] },
     { ...bake(prewar(41)), tints: ["#d2b294", "#c9a27e", "#e0cfb8", "#b78a6c"] },
