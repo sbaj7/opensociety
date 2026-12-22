@@ -353,7 +353,9 @@ ${street(SHOP)}${WALL_AGE}`,
           `bool shop = vFacadeY < ${SHOP.toFixed(2)};
 // Fit whole windows and whole storeys to each wall, under a plain parapet.
 float from = max(${SHOP.toFixed(2)}, vSpan.x), cap = min(1.1, (vSpan.y - from) * 0.3), span = vSpan.y - from - cap;
-float across = max(1.0, floor(vEdge.y / 3.0 + 0.5)), rows = max(1.0, floor(span / 3.5 + 0.5));
+// Keep these dimensions in step with flatiron-detail's physical window fittings.
+float bayWidth = 2.48 + .17 * mod(vEdge.w,8.), storey = 3.13 + .13 * mod(vEdge.w,7.);
+float across = max(1.0, floor(vEdge.y / bayWidth + 0.5)), rows = max(1.0, floor(span / storey + 0.5));
 vec2 fUv = vec2(vEdge.x / max(vEdge.y, 0.1) * across + floor(mod(vEdge.w, 4.0)), (vFacadeY - from) / max(span, 0.1) * rows) / 4.0;
 bool plain = !shop && (vFacadeY > vSpan.y - cap || span < 2.2 || vEdge.y < 1.4);
 vec3 tone = diffuseColor.rgb;
@@ -365,7 +367,14 @@ if (shop) {
   // Cornice: a shadow line, a projecting band, then coping.
   float down = vSpan.y - vFacadeY;
   diffuseColor.rgb = tone * (down < 0.16 ? 0.95 : down < 0.24 ? 0.34 : down < 0.62 ? 0.80 : down < 0.7 ? 0.42 : 0.66);
-} else diffuseColor *= texture2D(map, fUv);
+} else {
+  diffuseColor *= texture2D(map, fUv);
+  // Weathered string courses break up tall walls at different levels.
+  float level = (vFacadeY - from) * rows / max(span,.1);
+  float band = abs(level - floor(rows * (.49 + .09 * mod(vEdge.w,4.))));
+  float belt = 1. - smoothstep(.065,.10 + min(.09,fwidth(level)),band);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tone * (.64 + .23 * step(.025,band)), belt * step(5.,rows));
+}
 float shade = mix(0.55, 1.0, smoothstep(0.0, 9.0, vFacadeY));
 diffuseColor.rgb = ageWall(diffuseColor.rgb * mix(shade, 1.0, front.cover), vAge, .8 - .55 * front.cover);`,
         )
@@ -380,7 +389,11 @@ float roughnessFactor = roughness * ormTex.g;`,
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "totalEmissiveRadiance *= shop ? front.glow : plain ? vec3(0.0) : texture2D(emissiveMap, fUv).rgb;",
+          `vec2 roomCell = floor(fUv * 4.);
+float tenant = ageHash(roomCell + vec2(vEdge.w, 0.));
+vec3 temperature = mix(vec3(.92,.75,.54),vec3(.79,.95,1.18),tenant);
+totalEmissiveRadiance *= shop ? front.glow : plain ? vec3(0.) :
+  texture2D(emissiveMap, fUv).rgb * temperature * smoothstep(.18,.54,tenant);`,
         );
     };
     m.customProgramCacheKey = () => "facade";

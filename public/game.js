@@ -1,3 +1,4 @@
+import { details } from "./flatiron-detail.js";
 import { touchDrive } from "./touch-drive.js";
 import { createCurbs } from "./midtown-curbs.js?v=paint2";
 import { districtName } from "./areas.js";
@@ -9,9 +10,9 @@ import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { measure } from "./street-level.js?v=town1";
 import { shopClock } from "./shopfront.js?v=town1";
-import { surfaces } from "./textures.js?v=asphalt1";
+import { surfaces } from "./textures.js?v=street6";
 import { block } from "./block.js?v=park5";
-import { landmarks, showLandmark } from "./landmarks.js?v=park4";
+import { landmarks, showLandmark, SITES } from "./landmarks.js?v=street6";
 import { LOOKS, MODELS } from "./neighbours.js?v=park4";
 import { streamTiles } from "./tiles.js?v=ahead1";
 import { installations } from "./frames.js?v=rules1";
@@ -153,6 +154,7 @@ function removeLot(l) {
   l.m.geometry.dispose();
 }
 for (const l of lots) addLot(l, true);
+const retireDetails = details(scene,lots,new Set([...models.keys(),...SITES.flatMap(s=>s[1])]),mobile);
 const places = landmarks({
   scene, renderer: r, models, version: "msw2",
   refresh: (id) => byId.has(id) && landmark(byId.get(id)),
@@ -282,6 +284,7 @@ function apply(row) {
   let l = byId.get(row.lot);
   if (!l || l.rev >= row.rev) return;
   Object.assign(l, row);
+  retireDetails(l.id);
   for (const mesh of l.parts || []) {
     scene.remove(mesh);
     mesh.material.forEach((m) => m.dispose());
