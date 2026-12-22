@@ -81,6 +81,38 @@ function batch(parent) {
   }
   return { add, panel, bake };
 }
+// Occlusion from the undertray and tyres is still visible on shaded roads.
+// One feathered patch follows the ground independently of suspension tilt.
+function contactPatch() {
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 ground;
+      void main() {
+        ground = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      varying vec2 ground;
+      void main() {
+        vec2 p = abs(ground);
+        vec2 d = max(p - vec2(.63, 1.76), 0.);
+        float body = .52 * (1. - smoothstep(.06, .71, length(d)));
+        vec2 tyre = (p - vec2(.838, 1.41)) / vec2(.31, .38);
+        float contact = .74 * (1. - smoothstep(.17, 1., length(tyre)));
+        gl_FragColor = vec4(0., 0., 0., body + (1. - body) * contact);
+      }`,
+  });
+  const patch = new T.Mesh(
+    new T.PlaneGeometry(2.7, 4.96).rotateX(-Math.PI / 2),
+    material,
+  );
+  patch.userData.contactPatch = true;
+  patch.position.y = 0.039;
+  return patch;
+}
+
 export function coupe(color = 0x0aadb3) {
   const car = new T.Group(),
     { add, panel, bake } = batch(car);
@@ -443,6 +475,7 @@ export function coupe(color = 0x0aadb3) {
       w.rotation.order = "YXZ";
       car.add(w);
     }
+  car.add(contactPatch());
   return car;
 }
 // The car group tilts around its suspension in YXZ order. Cancel only the
@@ -458,6 +491,12 @@ export function rollWheels(car, body, dt) {
   const curvature = tangent / 2.82;
   const advance = (dt * body.speed) / 0.35;
   for (const w of car.children) {
+    if (w.userData.contactPatch) {
+      w.visible = Math.abs(body.y ?? 0) < 0.05;
+      w.position.set(0, 0.039, 0).applyQuaternion(inverseTilt);
+      w.quaternion.copy(inverseTilt);
+      continue;
+    }
     if (!w.userData.wheel) continue;
     const hub = w.userData.hub;
     const forward = 1 + hub[0] * curvature;

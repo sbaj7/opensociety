@@ -162,3 +162,25 @@ test("each wheel follows its own arc around a common turn center in both gears",
     assert.ok(wheels.every((w) => Math.abs(w.userData.spin) < 1e-10));
   }
 });
+test("contact shade stays flat on bends and clears when a rule lifts the car", () => {
+  const car = coupe().clone();
+  const patch = car.children.find((m) => m.userData.contactPatch);
+  assert.equal(patch.geometry.index.count, 6);
+  assert.equal(patch.material.depthWrite, false);
+  assert.equal(patch.castShadow, false);
+  car.rotation.set(-0.035, 0.65, 0.055, "YXZ");
+  const body = { speed: 10, steer: -0.21, pitch: -0.035, roll: 0.055 };
+  rollWheels(car, body, 0.016);
+  car.updateMatrixWorld();
+  const point = new T.Vector3();
+  for (let i = 0; i < 4; i++) {
+    point
+      .fromBufferAttribute(patch.geometry.attributes.position, i)
+      .applyMatrix4(patch.matrixWorld);
+    assert.ok(Math.abs(point.y - 0.039) < 1e-6);
+  }
+  rollWheels(car, { ...body, y: 5 }, 0.016);
+  assert.equal(patch.visible, false);
+  rollWheels(car, body, 0.016);
+  assert.equal(patch.visible, true);
+});
