@@ -27,7 +27,8 @@ onresize = () => {
 onresize();
 scene.background = new T.Color(0xffc3a6);
 scene.fog = new T.FogExp2(0xffaf96, 0.003);
-scene.add(new T.HemisphereLight(0xbad6ff, 0xa293bf, 1.32));
+// Shade is lit by open sky above and warm pavement and masonry below.
+scene.add(new T.HemisphereLight(0xcfdcf2, 0xb8a48c, 1.32));
 const sun = new T.DirectionalLight(0xffc18a, 3.5);
 sun.position.set(-5, 4, 2);
 scene.add(sun);
