@@ -43,7 +43,11 @@ function batch(parent) {
     geo.translate(x, y, z);
     p.push(...geo.attributes.position.array);
     n.push(...geo.attributes.normal.array);
-    for (const k of geo.index.array) idx.push(offset + k);
+    if (geo.index) {
+      for (const k of geo.index.array) idx.push(offset + k);
+    } else
+      for (let k = 0; k < geo.attributes.position.count; k++)
+        idx.push(offset + k);
     geo.dispose();
   }
   function panel(mat, rows) {
@@ -302,7 +306,55 @@ export function coupe(color = 0x0aadb3) {
         );
   });
   add(silver, new T.BoxGeometry(0.44, 0.012, 0.025), 0, 0.528, 2.268);
-  add(black, new T.BoxGeometry(1.48, 0.021, 0.067), 0, 0.822, 2.205);
+  // Tapered aerofoil with swept supports and curved end plates.
+  const carbon = finish(0x191d21, 0.32, 0.36);
+  const blade = [];
+  for (let n = -12; n <= 12; n++) {
+    const f = n / 12,
+      x = f * 0.885,
+      y = 1.028 + 0.024 * f * f,
+      z = 2.063 + 0.057 * f * f;
+    blade.push([
+      [x, y, z - 0.118],
+      [x, y + 0.024, z - 0.091],
+      [x, y + 0.033, z + 0.022],
+      [x, y + 0.052, z + 0.118],
+      [x, y + 0.033, z + 0.118],
+      [x, y - 0.009, z - 0.046],
+      [x, y, z - 0.118],
+    ]);
+  }
+  panel(carbon, blade);
+  for (const side of [-1, 1]) {
+    const foot = side * 0.493;
+    add(
+      carbon,
+      new T.BoxGeometry(0.045, 0.236, 0.086).rotateX(0.39),
+      foot,
+      0.935,
+      2.012,
+    );
+    add(carbon, new T.BoxGeometry(0.084, 0.023, 0.18), foot, 0.863, 1.977);
+    const fin = new T.Shape();
+    fin.moveTo(-0.137, -0.034);
+    fin.quadraticCurveTo(-0.12, 0.083, 0.13, 0.081);
+    fin.lineTo(0.142, -0.023);
+    fin.lineTo(0.042, -0.06);
+    fin.closePath();
+    add(
+      paint,
+      new T.ExtrudeGeometry(fin, {
+        depth: 0.012,
+        bevelSize: 0.004,
+        bevelThickness: 0.003,
+        bevelSegments: 2,
+      }).rotateY(-Math.PI / 2),
+      side * 0.884,
+      1.068,
+      2.117,
+    );
+  }
+  add(red, new T.BoxGeometry(0.37, 0.021, 0.031), 0, 1.067, 2.173);
   bake();
   const wheel = new T.Group(),
     kit = batch(wheel);
