@@ -314,8 +314,9 @@ export class Programs {
       if ((c.frames.length || c.hadFrames) && !(socket.bufferedAmount > 131072))
         try {
           socket.send(JSON.stringify({ frames: c.frames }));
+          // A skipped clear must be retried until it reaches the send queue.
+          c.hadFrames = !!c.frames.length;
         } catch {}
-      c.hadFrames = !!c.frames.length;
     }
     if (this.elapsed % 150 === 0) this.save();
   }
