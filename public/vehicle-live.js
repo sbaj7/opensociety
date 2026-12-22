@@ -20,7 +20,7 @@ export function watchVehicles() {
       for (const name of Object.keys(vehicles)) {
         const hash = next[name];
         if (!/^[a-f0-9]{16}$/.test(hash) || hash === current[name]) continue;
-        const mod = await import("./" + name + ".js?v=" + hash);
+        const mod = await import("./" + name + "." + hash + ".js");
         const replace = listeners.get(name);
         if (!replace) continue;
         replace(mod);

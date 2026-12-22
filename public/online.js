@@ -1,5 +1,5 @@
-import { vehicles, onVehicleChange } from "./vehicle-live.js";
-import { catalog, brakeLights } from "./catalog.js?v=hot1";
+import { vehicles, onVehicleChange } from "./vehicle-live.js?v=2";
+import { catalog, brakeLights } from "./catalog.js?v=hot2";
 export function connect({ elevation, exhibits, scene, car, apply, status, endpoint }) {
   const peers = new Map();
   let ws,

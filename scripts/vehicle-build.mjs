@@ -12,3 +12,7 @@ const manifest = Object.fromEntries(
   ]),
 );
 writeFileSync("public/vehicles.json", JSON.stringify(manifest) + "\n");
+// Immutable paths prevent a cached response being mistaken for a new model.
+for(const [name,hash] of Object.entries(manifest)) {
+ writeFileSync('public/'+name+'.'+hash+'.js',readFileSync('public/'+name+'.js'));
+}
