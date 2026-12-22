@@ -147,7 +147,47 @@ const LAMPS = {
 };
 const WHITE = 0xe9ebec, VAN = [0xe6e6e2, 0xe6e6e2, 0x2e3a4d, 0xb9bcbd];
 
+// One translucent batch grounds the entire fleet even in building shade.
+// Each ring fades toward the perimeter. The last ring has zero opacity.
+function contactShadows(scene) {
+  const positions = [], colors = [], indices = [];
+  const corners = [[1, .76], [.84, .94], [.63, 1], [-.63, 1], [-.84, .94], [-1, .76],
+    [-1, -.76], [-.84, -.94], [-.63, -1], [.63, -1], [.84, -.94], [1, -.76]];
+  const n = corners.length;
+  for (const [width, length, alpha] of [[.59, .70, .56], [.78, .86, .36], [1, 1, 0]]) {
+    const base = positions.length / 3;
+    for (const [i, [x, z]] of corners.entries()) {
+      positions.push(x * width, 0, z * length);
+      colors.push(0, 0, 0, alpha);
+      if (base) {
+        const a = base + i, b = base + (i + 1) % n;
+        indices.push(a - n, b, a, a - n, b - n, b);
+      } else if (i >= 2) indices.push(0, i, i - 1);
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 4));
+  geometry.setIndex(indices);
+  const material = new T.MeshBasicMaterial({
+    transparent: true, vertexColors: true, depthWrite: false, fog: false,
+  });
+  const patches = new T.InstancedMesh(geometry, material, 384);
+  patches.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  patches.frustumCulled = false;
+  patches.count = 0;
+  scene.add(patches);
+  return patches;
+}
+const sizes = {
+  car: new T.Vector3(1.28, 1, 2.53),
+  suv: new T.Vector3(1.32, 1, 2.58),
+  van: new T.Vector3(1.37, 1, 3.14),
+  bus: new T.Vector3(1.64, 1, 6.37),
+};
+
 export function heavy(scene) {
+  const patches = contactShadows(scene), patch = new T.Matrix4();
   const o = new T.Object3D(), c = new T.Color(), pools = {},
     glow = new T.MeshBasicMaterial({ color: new T.Color(3.2, 0.12, 0.1) });
   const mesh = (list, material, max) => {
@@ -171,6 +211,7 @@ export function heavy(scene) {
   }
   return {
     begin() {
+      patches.count = 0;
       for (const p of Object.values(pools)) for (const m of p) m.count = 0;
     },
     add(kind, x, y, z, angle, tint = 0, braking = false) {
@@ -178,6 +219,10 @@ export function heavy(scene) {
       o.position.set(x, y, z);
       o.rotation.y = angle;
       o.updateMatrix();
+      if (patches.count < patches.instanceMatrix.count) {
+        patch.copy(o.matrix).scale(sizes[kind]).setPosition(x, y + 0.039, z);
+        patches.setMatrixAt(patches.count++, patch);
+      }
       if (braking && brake.count < brake.instanceMatrix.count)
         brake.setMatrixAt(brake.count++, o.matrix);
       if (!paint || paint.count >= paint.instanceMatrix.count) return;
@@ -186,6 +231,7 @@ export function heavy(scene) {
       detail.setMatrixAt(detail.count++, o.matrix);
     },
     finish() {
+      if (patches.count) patches.instanceMatrix.needsUpdate = true;
       for (const p of Object.values(pools))
         for (const m of p) {
           m.instanceMatrix.needsUpdate = true;

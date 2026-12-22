@@ -87,3 +87,35 @@ test("van stop lamps clear both cargo doors from a following driver's view", () 
     }
   }
 });
+
+test("traffic shadows face up, follow vehicle size and clear with traffic", () => {
+  const scene = new T.Scene(),
+    pool = heavy(scene);
+  pool.begin();
+  for (const [i, kind] of ["car", "suv", "van", "bus"].entries())
+    pool.add(kind, i * 20, 0, 0, Math.PI / 2);
+  pool.finish();
+  const shadows = scene.children.filter((m) => m.material.transparent);
+  assert.equal(shadows.length, 1);
+  const [mesh] = shadows;
+  assert.equal(mesh.count, 4);
+  assert.equal(mesh.material.depthWrite, false);
+  const hit = (x, z) =>
+    new T.Raycaster(
+      new T.Vector3(x, 1.3, z),
+      new T.Vector3(0, -1, 0),
+    ).intersectObject(mesh)[0];
+  for (const [i, end] of [2.53, 2.58, 3.14, 6.37].entries()) {
+    const x = i * 20;
+    for (const d of [0.2, 0.75, 0.93]) {
+      const sample = hit(x + end * d, 0.1);
+      assert.equal(sample.instanceId, i);
+      assert.ok(Math.abs(sample.point.y - 0.039) < 0.001);
+    }
+    assert.equal(hit(x + end + 0.01, 0), undefined);
+    assert.equal(hit(x, 1.7), undefined);
+  }
+  pool.begin();
+  pool.finish();
+  assert.equal(mesh.count, 0);
+});
