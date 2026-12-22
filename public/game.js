@@ -3,7 +3,7 @@ import { bindAgentCopy } from "./agent-copy.js?v=2";
 import { asphalt } from "./asphalt.js";
 import { surfaces } from "./textures.js?v=w1";
 import { block } from "./block.js?v=b5";
-import { flatiron, LOT } from "./flatiron.js?v=b3";
+import { LOOKS, MODELS } from "./neighbours.js?v=b7";
 import { streamTiles } from "./tiles.js?v=w1";
 import { installations } from "./frames.js?v=rules1";
 import { streets } from "./street.js?v=hot2";
@@ -82,12 +82,14 @@ function removeRoad({ group, road }) {
 }
 for (const road of roads) addRoad(road, true);
 const byId = new Map();
-// The detailed landmark stands until a shared edit rebuilds its lot.
-const tower = flatiron(r);
-scene.add(tower);
+// Detailed landmarks stand until a shared edit rebuilds their lot.
+const models = new Map(MODELS.map(([id, build]) => [id, build(r)]));
+for (const model of models.values()) scene.add(model);
 function landmark(l) {
-  tower.visible = !l.tiers?.length && (l.height ?? l.h) === l.h;
-  l.m.visible = !tower.visible;
+  const model = models.get(l.id);
+  if (!model) return;
+  model.visible = !l.tiers?.length && (l.height ?? l.h) === l.h;
+  l.m.visible = !model.visible;
 }
 const changes = new Map();
 function addLot(l, seed = false) {
@@ -106,12 +108,13 @@ function addLot(l, seed = false) {
         : [0, 0, 3, 4, 1][pick % 5];
   const tints = look.styles[l.style].tints;
   l.base = tints[(pick >>> 4) % tints.length];
+  if (LOOKS[l.id]) [l.style, l.base] = LOOKS[l.id];
   l.m = new T.Mesh(g, materials(l, l.base));
   l.m.userData.id = l.id;
   l.m.castShadow = l.m.receiveShadow = true;
   scene.add(l.m);
   byId.set(l.id, l);
-  if (l.id === LOT) landmark(l);
+  landmark(l);
   if (changes.has(l.id)) apply(changes.get(l.id));
 }
 function materials(l, color) {
@@ -272,7 +275,7 @@ function apply(row) {
     }
     base += t.height;
   }
-  if (l.id === LOT) landmark(l);
+  landmark(l);
 }
 const session = connect({
   elevation: home.elevation,
