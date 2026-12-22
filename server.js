@@ -30,7 +30,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     const file = url.pathname.slice(1) || "index.html";
-    if (files.has(file)) {
+    if (files.has(file) || /^tiles\/-?\d+\/-?\d+\.json$/.test(file)) {
       res.setHeader("Content-Type", types[extname(file)] || "text/plain");
       res.end(readFileSync("public/" + file));
       return;

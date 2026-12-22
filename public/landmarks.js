@@ -6,12 +6,8 @@ import * as T from "./three.module.min.js";
 export const SITES = [
   ["empire-state", [778052], [367, -826], 2400],
   ["madison-towers", [954036, 10767], [290, -120], 1500],
-  ["times-square", [], [296, -1760], 900],
-  ["bryant-park", [556382, 53917], [600, -1430], 1000],
-  ["herald-square", [1058794, 831086], [-60, -1070], 900],
-  ["grand-central", [49507], [1079, -1303], 900],
+  ["bryant-park", [556382, 53917, 1271104, 1283805, 1292225, 1292226, 1292227, 1294196, 1294197, 1305358, 1305359, 1305831, 1305832, 1305833, 1305835, 1305841, 1305842], [600, -1430], 1000],
   ["midtown-glass", [1213537, 996686], [245, -1650], 1500],
-  ["union-square", [962095], [60, 700], 1000],
 ];
 export function landmarks({ scene, renderer, models, refresh, version = "", sites = SITES, load = (url) => import(url) }) {
   const places = sites.map(([file, lots, [x, z], reach]) => ({ file, lots, x, z, reach, state: 0 }));
