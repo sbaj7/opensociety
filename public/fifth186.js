@@ -1,6 +1,6 @@
-import * as T from "./three.module.min.js";
+import { fireEscape, panel as sheet, sign } from "./facade-parts.js?v=row1";
 import { masonry, straight } from "./masonry.js?v=wu1";
-// 186 Fifth Avenue (1884), the former Western Union building, lot 407381.
+// 186 Fifth Avenue (1883-84), the former Western Union building, lot 407381.
 // Outline and ridge height from the city survey; bays, arches, dormers and
 // the fire escape read from street photographs.
 export const LOT = 407381;
@@ -12,7 +12,7 @@ export function fifth186(renderer) {
   const kit = masonry(renderer, {
       floor: 3.8, brick: true, shaft: 0xa8492f, leaf: 0x94452f, plain: 0x7c594a, base: 0x7c594a, glass: 0xb8c4cc,
     }),
-    { group, mats, put, P, wall, opening, stamp } = kit;
+    { mats, put, P, wall, opening, stamp } = kit;
   mats.metal.color.set(0x15171a);
   mats.roof.color.set(0x5d4038);
   mats.granite.color.set(0xcfcac0);
@@ -23,11 +23,7 @@ export function fifth186(renderer) {
     L = north.len,
     W = east.len,
     unit = [[0, 0], [0, 1], [1, 1], [1, 0]];
-  // A free-standing panel, visible from either side.
-  const panel = (mat, a, b, c, d) => {
-    put(mat, [a, b, c, d], unit);
-    put(mat, [d, c, b, a], unit);
-  };
+  const panel = (...a) => sheet(kit, ...a);
   const course = (f, y, h, out, mat = "plain", from = 0, to = f.len) =>
     stamp("block", f, (from + to) / 2, out / 2 - 0.1, y, to - from + (from || to < f.len ? 0 : out * 2), h, out + 0.2, mat);
 
@@ -167,47 +163,11 @@ export function fifth186(renderer) {
   }
 
   // The fire escape zigzags down the south half of the Fifth Avenue front.
-  const from = 4.9, to = 8.35, out = 1.05,
-    decks = [SHOP + 0.35, SECOND + 0.6, THIRD + 0.55, FOURTH + 0.5, FIFTH + 0.7];
-  decks.forEach((y, i) => {
-    stamp("block", east, (from + to) / 2, out / 2, y, to - from, 0.05, out, "metal");
-    for (const h of [0.5, 0.98]) {
-      stamp("block", east, (from + to) / 2, out, y + h, to - from, 0.04, 0.04, "metal");
-      for (const u of [from, to]) stamp("block", east, u, out / 2, y + h, 0.04, 0.04, out, "metal");
-    }
-    for (let u = from; u <= to + 0.01; u += (to - from) / 14) stamp("block", east, u, out, y + 0.5, 0.025, 1, 0.025, "metal");
-    if (i === decks.length - 1) return;
-    // A steep stair to the next deck, alternating direction.
-    const up = decks[i + 1], a = i % 2 ? to - 0.5 : from + 0.5, b = i % 2 ? from + 0.7 : to - 0.7;
-    for (const o of [0.45, 0.92]) {
-      panel("metal", P(east, a, o, y), P(east, a, o, y + 0.2), P(east, b, o, up + 0.1), P(east, b, o, up - 0.1));
-      panel("metal", P(east, a, o, y + 0.86), P(east, a, o, y + 0.9), P(east, b, o, up + 0.8), P(east, b, o, up + 0.76));
-    }
-    const steps = Math.round((up - y) / 0.24);
-    for (let k = 1; k < steps; k++)
-      stamp("block", east, a + ((b - a) * k) / steps, 0.685, y + ((up - y) * k) / steps, 0.2, 0.025, 0.47, "metal");
+  fireEscape(kit, east, {
+    from: 4.9, to: 8.35,
+    decks: [SHOP + 0.35, SECOND + 0.6, THIRD + 0.55, FOURTH + 0.5, FIFTH + 0.7],
   });
-
-  // The address in raised letters on the fascia.
-  const c = document.createElement("canvas"), g = c.getContext("2d");
-  c.width = 1024;
-  c.height = 96;
-  g.fillStyle = "#15171a";
-  g.fillRect(0, 0, 1024, 96);
-  g.fillStyle = "#ddd6c6";
-  g.font = "600 62px Helvetica Neue, Arial, sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText("186  FIFTH  AVENUE", 512, 50);
-  const map = new T.CanvasTexture(c);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const lettering = new T.MeshStandardMaterial({ map, roughness: 0.6, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.25 });
-  for (const [f, u] of [[east, 3.6], [north, L - 4]]) {
-    const sign = new T.Mesh(new T.PlaneGeometry(5.6, 0.52), lettering), n = f.normal();
-    sign.position.set(...P(f, u, 0.4, 4.7));
-    sign.rotation.y = Math.atan2(n[0], n[1]);
-    group.add(sign);
-  }
+  for (const [f, u] of [[east, 3.6], [north, L - 4]])
+    sign(kit, renderer, f, u, 0.4, 4.7, 5.6, 0.52, "186  FIFTH  AVENUE");
   return kit.finish();
 }
