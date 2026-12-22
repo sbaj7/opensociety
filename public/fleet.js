@@ -108,7 +108,17 @@ function vehicle(suv, taxi) {
     // room to cover the dim lens and the narrow running light when active.
     strip(lights, 0x710c18, x, belt - 0.18, -2.306, 0.41, 0.113, 0.06);
     strip(lights, 0xcf1927, x, belt - 0.153, -2.337, 0.363, 0.019, 0.005);
-    strip(lights, 0xfff4d8, x, belt - 0.28, 2.229, 0.41, 0.096, 0.088);
+    // Sweep the lens back with the fender. The old flat strip was buried
+    // in the nose at its inner edge, hiding the lamp from oncoming drivers.
+    const lampY = belt - 0.28, sweep = side * Math.atan(0.28);
+    const lens = (geometry, color, offset, dy, depth) =>
+      add(lights, geometry.rotateY(sweep), color, side * offset, lampY + dy,
+        2.285 - (offset - 0.62) * 0.28 + depth);
+    lens(new T.BoxGeometry(0.42, 0.155, 0.08), ink, 0.62, 0, -0.048);
+    for (const offset of [0.51, 0.65])
+      lens(new T.CircleGeometry(0.043, 12), 0xfff4d8, offset, 0, 0);
+    lens(new T.PlaneGeometry(0.315, 0.018), 0xe3f3ff, 0.59, 0.06, 0);
+    lens(new T.PlaneGeometry(0.044, 0.102), 0xffa42a, 0.78, 0, 0);
     strip(
       trim,
       ink,
