@@ -1,6 +1,6 @@
 import {fitDistance} from "./frontier-visits.js";
 import * as T from "./three.module.min.js";
-import {landscape} from "./frontier-land.js?v=3";
+import {landscape} from "./frontier-land.js?v=4";
 import {settlers} from "./frontier-life.js?v=2";
 import {sky} from "./sky.js";
 import {grove,leafMaterial} from "./trees.js";
@@ -43,6 +43,7 @@ export function view(canvas,onGround){
   window.addEventListener("resize",resize);
   function sync(next){
     data=next;
+    land.sync(data.works);
     buildings(data.projects.map(w=>{
       const dy=land.height(w.x,w.z)-2;
       return dy?{...w,parts:w.parts.map(p=>({...p,at:[p.at[0],p.at[1]+dy,p.at[2]]}))}:w;

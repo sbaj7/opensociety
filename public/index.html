@@ -45,7 +45,7 @@ if(["drive","cam","capture"].some(k=>query.has(k))) location.replace("/nyc"+loca
 </dialog>
 <div id="failure" role="alert" hidden></div>
 <script type="module">
-import("/frontier-game.js?v=6").catch(e=>{
+import("/frontier-game.js?v=7").catch(e=>{
   console.error(e);
   const f=document.querySelector("#failure"); f.hidden=false;
   f.textContent="The valley couldn’t load. Check your connection and WebGL support, then reload.";

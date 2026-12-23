@@ -1,3 +1,4 @@
+import {clearings} from "./frontier-clearings.js";
 import {clearance} from "./valley-map.js";
 import * as T from "./three.module.min.js";
 import { grove } from "./trees.js";
@@ -150,7 +151,12 @@ export function landscape(scene,seed) {
     trees.push([x,y-.14,z,h,[0x5b752b,0x628f48,0x45692c,0x91a339,0x345c3e][i%5]]);
     if(r<75)dark.push([x,y+.04,z,h*.67]);
   }
-  if(typeof document!=="undefined")scene.add(grove(trees,{cards:106,size:.21,variants:3}));
+  const scenery=clearings(height);
+  if(typeof document!=="undefined"){
+    const woods=grove(trees,{cards:106,size:.21,variants:3});
+    for(const m of woods.children)scenery.register(m,true);
+    scene.add(woods);
+  }
   const temp=new T.Object3D();
   function scatter(points,geometry,material,apply,cast=false){
     const mesh=new T.InstancedMesh(geometry,material,points.length);
@@ -159,7 +165,7 @@ export function landscape(scene,seed) {
       apply(mesh,i,h);
       temp.updateMatrix();mesh.setMatrixAt(i,temp.matrix);
     });
-    mesh.receiveShadow=true;mesh.castShadow=cast;scene.add(mesh);
+    mesh.receiveShadow=true;mesh.castShadow=cast;scenery.register(mesh);scene.add(mesh);
   }
   for(let i=0;i<860;i++){
     const x=rand()*152-76,z=rand()*122-78,y=height(x,z);
@@ -201,5 +207,5 @@ export function landscape(scene,seed) {
       for(let c=0;c<3;c++)terrain.attributes.color.array[3*k+c]*=shade;
     }
   }
-  return {height,water:0};
+  return {height,water:0,sync:scenery.sync};
 }

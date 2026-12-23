@@ -1,5 +1,5 @@
 import {destinations} from "./frontier-visits.js";
-import {view} from "./frontier-view.js?v=5";
+import {view} from "./frontier-view.js?v=6";
 import {accountUI} from "./account.js?v=valley";
 const $=id=>document.getElementById(id);
 let game,data,sequence=0;
