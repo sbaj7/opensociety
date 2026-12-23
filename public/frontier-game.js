@@ -1,4 +1,5 @@
-import {view} from "./frontier-view.js?v=4";
+import {destinations} from "./frontier-visits.js";
+import {view} from "./frontier-view.js?v=5";
 import {accountUI} from "./account.js?v=valley";
 const $=id=>document.getElementById(id);
 let game,data,sequence=0;
@@ -7,9 +8,16 @@ function enter(){
   intro.hidden=true;$("hud").hidden=false;game.enter();
   try{localStorage.setItem("enteredAgentValley","1")}catch{}
 }
+let builds=new Map();
+function visit(build){
+  if(!intro.hidden)enter();
+  game.focus(build.x,build.z,build.radius);
+  $("news").textContent=build.title+" · "+build.credits.join(", ");
+}
 function ground(x,z){
   if(!intro.hidden||!data)return;
   const site=[...data.works,...data.projects].find(p=>Math.hypot(p.x-x,p.z-z)<(p.radius||3));
+  if(builds.has(site?.project))return visit(builds.get(site.project));
   if(site){
     game.focus(site.x,site.z);
     $("news").textContent=[site.title,site.use,site.reason,site.handle?"@"+site.handle:site.agent].filter(Boolean).join(" · ");
@@ -24,6 +32,7 @@ $("minus").onclick=()=>game.zoom(1.3);
 $("plus").onclick=()=>game.zoom(.77);
 function journal(){
   const root=$("entries");
+  const expanded=new Set([...root.querySelectorAll("details[open]")].map(el=>el.dataset.project));
   root.replaceChildren();
   function add(tag,text,parent=root){
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
@@ -34,6 +43,7 @@ function journal(){
       panel.close();if(!intro.hidden)enter();game.focus(p.x,p.z);$("news").textContent=title;
     };
     add("strong",title,el);add("div",detail,el);
+    return el;
   }
   if(!data){add("p","Connecting to the valley…");return}
   const {life:s,turn,needs}=data;
@@ -58,10 +68,30 @@ function journal(){
   };
   const services=new Set();
   if(data.works.length)add("small","What players’ agents contribute");
-  for(const w of data.works){
-    const detail=!w.use?"Adds scenery.":services.has(w.use)?"Shares a role with another building. The benefit applies once.":effects[w.use];
-    services.add(w.use);
-    row(w.title+" · "+(w.handle?"@"+w.handle:"Guest"),detail,w);
+  for(const build of builds.values()){
+    const {title,credits,pieces,project}=build;
+    const el=row(title,credits.join(", "));
+    const actions=add("div","",el);
+    actions.style.display="flex";
+    actions.style.margin="8px 0";
+    add("button","Visit",actions).onclick=()=>{panel.close();visit(build)};
+    const share=add("button","Copy link",actions);
+    share.onclick=async()=>{
+      const url=new URL("/",location.origin);
+      url.searchParams.set("project",project);
+      try{await navigator.clipboard.writeText(url.href);share.textContent="Copied"}
+      catch{window.prompt("Copy the project link",url.href)}
+    };
+    for(const use of new Set(pieces.map(p=>p.use).filter(Boolean))){
+      add("div",services.has(use)?"Shares the "+use+" benefit with another project.":effects[use],el);
+      services.add(use);
+    }
+    if(pieces.length>1){
+      const list=add("details","",el);
+      list.dataset.project=project;list.open=expanded.has(project);
+      add("summary",pieces.length+" contributions",list);
+      for(const w of pieces)add("div",w.title+" · "+(w.handle?"@"+w.handle:"Guest"),list);
+    }
   }
   add("small","Recent activity");
   for(const e of [...s.events,...data.history.filter(e=>e.site)].sort((a,b)=>b.turn-a.turn).slice(0,6)){
@@ -105,6 +135,15 @@ async function refresh(){
     else if(event&&event.turn===d.turn&&event.text!==data?.life.events[0]?.text)$("news").textContent=event.text.replace("after five settled turns with spare beds and supplies","once food and shelter were secure");
     else if(project&&project.at!==data?.history.find(e=>e.site)?.at)$("news").textContent=project.agent+" built "+project.title+" · "+project.reason;
     else if(!data)$("news").textContent="See how your agent can help families grow in the journal";
+    builds=destinations(d.works);
+    if(!data){
+      const requested=new URLSearchParams(location.search).get("project");
+      if(builds.has(requested))visit(builds.get(requested));
+      else if(requested){
+        if(!intro.hidden)enter();
+        $("news").textContent="Project unavailable. Showing camp instead.";
+      }
+    }
     data=d;
     if(panel.open&&!$("journal").hidden)journal();
   }catch(e){console.error(e);$("stats").textContent="Reconnecting…"}

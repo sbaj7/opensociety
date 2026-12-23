@@ -1,3 +1,4 @@
+import {fitDistance} from "./frontier-visits.js";
 import * as T from "./three.module.min.js";
 import {landscape} from "./frontier-land.js?v=3";
 import {settlers} from "./frontier-life.js?v=2";
@@ -66,9 +67,13 @@ export function view(canvas,onGround){
     orchard=grove(list,{cards:320,size:.15,variants:3});
     scene.add(orchard);
   }
-  function focus(x,z){
+  function focus(x,z,radius){
     target.set(clamp(x,-510,510),3,clamp(z,-510,510));
     desired=15;
+    if(Number.isFinite(radius)){
+      desired=fitDistance(radius,camera.fov,camera.aspect);
+      pitch=radius>15?.92:.55;
+    }
   }
   function home(){
     focus(1,0);
