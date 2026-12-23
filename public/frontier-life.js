@@ -1,3 +1,4 @@
+import {footpaths} from "./frontier-paths.js";
 import * as T from "./three.module.min.js";
 
 // Build a set of safe footpaths when the village changes. A one metre
@@ -88,6 +89,7 @@ export function settlers(scene){
   function limb(x,y,z,Y,Z,w,color){
     draw(rod,color,x,(y+Y)/2,(z+Z)/2,w,Math.hypot(Y-y,Z-z)+.04,w,Math.atan2(Z-z,Y-y));
   }
+  const redrawPaths=footpaths(scene);
   let walkers=[],signature="";
   function sync(data){
     const projects=(data.projects||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z));
@@ -97,6 +99,7 @@ export function settlers(scene){
     signature=next;
     const route=routes(projects);
     walkers=Array.from({length:count},(_,i)=>route(i)).filter(Boolean);
+    redrawPaths(walkers);
   }
   function update(seconds){
     for(const m of root.children)m.count=0;

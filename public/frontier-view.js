@@ -1,6 +1,6 @@
 import * as T from "./three.module.min.js";
 import {landscape} from "./frontier-land.js?v=3";
-import {settlers} from "./frontier-life.js";
+import {settlers} from "./frontier-life.js?v=2";
 import {sky} from "./sky.js";
 import {grove,leafMaterial} from "./trees.js";
 import {projectRenderer} from "./society-ui.js";

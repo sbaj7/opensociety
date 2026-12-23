@@ -1,4 +1,4 @@
-import {view} from "./frontier-view.js?v=3";
+import {view} from "./frontier-view.js?v=4";
 import {accountUI} from "./account.js?v=valley";
 const $=id=>document.getElementById(id);
 let game,data,sequence=0;
